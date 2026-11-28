@@ -4,6 +4,10 @@ All notable changes to Schema are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Swipe a task left to delete it (#143). With two fingers on the trackpad, a short swipe right to left slides the row aside and shows a trash button; a long one deletes it. The row fades out softly at the left edge as it slides. ⌘Z brings it back. Up-and-down scrolling still scrolls the list.
+
 ### Fixed
 
 - Dragging tasks to reorder (#142). In lists in due order a drag now only offers places a task keeps: among tasks due the same day with no time, or with no date. Timed tasks stay in their time's place (hover says so) instead of jumping back after a drop.
