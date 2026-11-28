@@ -4,6 +4,10 @@ All notable changes to Schema are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Dragging tasks to reorder (#142). In lists in due order a drag now only offers places a task keeps: among tasks due the same day with no time, or with no date. Timed tasks stay in their time's place (hover says so) instead of jumping back after a drop.
+
 ## [0.5.8] — 2026-11-28
 
 ### Added
