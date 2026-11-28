@@ -40,6 +40,8 @@ private enum SwipeMetrics {
     static let commitWidth: CGFloat = 200
     /// The button is wide enough to show its icon.
     static let iconRoom: CGFloat = 40
+    /// Widest the fade at the left edge gets.
+    static let maxFade: CGFloat = 36
     static let cornerRadius: CGFloat = 12
 }
 
@@ -54,6 +56,7 @@ struct TrailingSwipeAction: ViewModifier {
     func body(content: Content) -> some View {
         content
             .offset(x: offset)
+            .mask { leadingFade }
             .background(alignment: .trailing) {
                 if offset < 0 {
                     actionButton
@@ -74,6 +77,19 @@ struct TrailingSwipeAction: ViewModifier {
             .onChange(of: isEnabled) { _, enabled in
                 if !enabled { close() }
             }
+    }
+
+    /// What slides past the left edge softly fades out. The fade widens with
+    /// the swipe, from nothing at rest, so it never pops in.
+    private var leadingFade: some View {
+        HStack(spacing: 0) {
+            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                .frame(width: min(-offset * 0.5, SwipeMetrics.maxFade))
+            Color.black
+        }
+        // Reaches past the other edges so it never clips a lifted row's shadow.
+        .padding(.vertical, -24)
+        .padding(.trailing, -24)
     }
 
     private var actionButton: some View {
