@@ -4,6 +4,8 @@ All notable changes to Schema are documented in this file.
 
 ## [Unreleased]
 
+## [0.5.7] — 2026-11-28
+
 ### Added
 
 - Back and forward (#118). Every page's header starts with back and forward buttons, and Go › Back (⌘[) and Forward (⌘]) walk through the pages, views and tools you've opened, Settings included. The Go menu also opens Today, Upcoming, Everything and Pomodoro. Schema opens on Today. Deleting the page you're on goes back to where you were. On a task page, previous and next task moved to ⌥⌘↑ and ⌥⌘↓.
