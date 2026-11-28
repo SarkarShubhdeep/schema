@@ -25,16 +25,24 @@ struct SettingsPage: View {
 
     var body: some View {
         let results = query.isEmpty ? SettingsCatalog.groups(in: workspace.settingsSection) : SettingsCatalog.search(query)
+        // The shortcuts page (#136), or the shortcuts a search found.
+        let shortcuts = query.isEmpty
+            ? (workspace.settingsSection == .keyboard ? KeyboardShortcutCatalog.groups : [])
+            : KeyboardShortcutCatalog.search(query)
 
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                header(found: results.reduce(0) { $0 + $1.entries.count })
+                header(found: results.reduce(0) { $0 + $1.entries.count } + shortcuts.reduce(0) { $0 + $1.entries.count })
 
                 ForEach(results) { group in
                     card(group, showsSection: !query.isEmpty)
                 }
 
-                if results.isEmpty {
+                ForEach(shortcuts) { group in
+                    shortcutCard(group, showsSection: !query.isEmpty)
+                }
+
+                if results.isEmpty, shortcuts.isEmpty {
                     Text(query.isEmpty ? "Settings for GitHub arrive with the GitHub inbox." : "No settings match “\(query)”.")
                         .font(.schemaBody)
                         .foregroundStyle(SchemaTheme.inkMuted)
@@ -77,6 +85,46 @@ struct SettingsPage: View {
             SnippetsSettings(title: showsSection ? group.title : group.group)
         } else {
             plainCard(group, showsSection: showsSection)
+        }
+    }
+
+    /// A group of shortcuts: what it does on the left, the keys on the right.
+    private func shortcutCard(_ group: ShortcutGroup, showsSection: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(showsSection ? "Keyboard shortcuts › \(group.title)" : group.title)
+                .font(.schemaLabel)
+                .tracking(0.9)
+                .textCase(.uppercase)
+                .foregroundStyle(SchemaTheme.inkMuted)
+                .padding(.horizontal, 4)
+                .accessibilityAddTraits(.isHeader)
+
+            VStack(spacing: 0) {
+                ForEach(Array(group.entries.enumerated()), id: \.element.id) { index, entry in
+                    HStack(spacing: 16) {
+                        Text(entry.action)
+                            .font(.satoshi(14, weight: .medium, relativeTo: .body))
+                            .foregroundStyle(SchemaTheme.ink)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack(spacing: 4) {
+                            ForEach(entry.keys.components(separatedBy: "  "), id: \.self) { keys in
+                                SchemaKeyHint(keys)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .frame(minHeight: 44)
+                    .accessibilityElement(children: .combine)
+                    .overlay(alignment: .top) {
+                        if index > 0 {
+                            Rectangle().fill(SchemaTheme.line).frame(height: 1)
+                        }
+                    }
+                }
+            }
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(SchemaTheme.surface))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(SchemaTheme.line, lineWidth: 1))
         }
     }
 

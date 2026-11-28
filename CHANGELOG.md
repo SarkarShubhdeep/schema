@@ -4,6 +4,28 @@ All notable changes to Schema are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- A New task row at the top of every list (#136), in place of the add-task bar. It stays pinned under the header while the list scrolls; the page title, and Today's cards, scroll away above it. Click it or press N, type, and Return adds the task and keeps the row open for the next; each lands under the one before. Clicking away or Esc keeps what you typed as a task. Dates in plain words are highlighted as you type ("workout today 5 pm", "pay rent friday", "dentist dec 4", "call mom @tomorrow"): Tab or Return sets the date, Esc keeps the words. Type @ and a page's name to add the task to that page.
+
+- Keyboard shortcuts in Settings (#136): every shortcut, grouped, and found by Settings search too. Changing them is #137.
+
+### Changed
+
+- A date without a time is a whole-day task (#136): it shows just its day ("Today", "Friday", "Dec 4"), has no alert, and no longer gets 9:00 AM. Removing a task's time keeps its day, and rescheduling keeps a whole-day task whole-day. Wherever tasks are in date order, a day's timed tasks come first by time, then its whole-day tasks.
+
+- A task added on Today is due today (#136); one added on Everything has no date. `@today` no longer loses the task.
+
+- Return on a selected task edits its title in place (#136): Return saves, Esc puts it back.
+
+### Removed
+
+- Upcoming (#136). Everything already lists dated tasks under Today, Later this week and Later, now in due order. A date chip in the editor opens Today for today and Everything for any other day.
+
+### Fixed
+
+- Clicking the middle of an open task's ring checks it off (#136); before, only its edge responded.
+
 ## [0.5.7] — 2026-11-28
 
 ### Added

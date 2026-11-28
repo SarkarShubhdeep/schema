@@ -27,7 +27,6 @@ struct SidebarSections: View {
     @Environment(WorkspaceState.self) private var workspace
 
     let lists: [SchemaList]
-    let upcomingCount: Int
     let listViewModel: ListViewModel
 
     @State private var open: Set<SidebarSection> = SchemaPreferences.sidebarOpenSections
@@ -152,7 +151,6 @@ struct SidebarSections: View {
                         }
                 }
             case .views:
-                row(for: .view(.upcoming))
                 row(for: .view(.everything))
             case .pages:
                 ForEach(Array(pages.enumerated()), id: \.element.id) { index, page in
@@ -204,7 +202,7 @@ struct SidebarSections: View {
                 title: kind.title,
                 isActive: isActive,
                 isPinned: isPinned,
-                trailing: kind == .everything ? .keys("/") : (kind == .upcoming ? .count(upcomingCount) : .none),
+                trailing: kind == .everything ? .keys("/") : .none,
                 tooltip: kind == .everything ? "\(kind.title)  /" : kind.title
             ) {
                 Image(systemName: kind.systemImage)

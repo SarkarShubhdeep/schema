@@ -8,6 +8,12 @@ import SwiftData
 import Observation
 import OSLog
 
+enum NewTaskPlacement: Equatable {
+    case end
+    case top
+    case after(UUID)
+}
+
 @Observable
 @MainActor
 final class TaskViewModel {
@@ -72,6 +78,7 @@ final class TaskViewModel {
         lists: [SchemaList] = [],
         allTasks: [SchemaTask] = [],
         reminderTime: Date? = nil,
+        placement: NewTaskPlacement = .end,
         recordUndo: Bool = true
     ) -> SchemaTask? {
         guard let list else { return nil }
@@ -95,10 +102,8 @@ final class TaskViewModel {
 
         let task = SchemaTask(title: trimmed, list: targetList, reminderTime: reminderTime)
         
-        let listTasks = allTasks.filter { $0.list?.id == targetList.id }
-        let maxIndex = listTasks.map(\.manualSortIndex).max() ?? 0
-        task.manualSortIndex = maxIndex + 1
-        
+        task.manualSortIndex = Self.sortIndex(for: placement, targetList: targetList, in: allTasks)
+
         modelContext.insert(task)
         save()
         quickEntryText = ""
@@ -441,6 +446,24 @@ final class TaskViewModel {
         }
     }
 
+    /// Where a new task goes in manual order. The New task row (#136) puts
+    /// the first one at the top and each next one under the one before.
+    private static func sortIndex(for placement: NewTaskPlacement, targetList: SchemaList, in allTasks: [SchemaTask]) -> Double {
+        switch placement {
+        case .end:
+            let listTasks = allTasks.filter { $0.list?.id == targetList.id }
+            return (listTasks.map(\.manualSortIndex).max() ?? 0) + 1
+        case .top:
+            return (allTasks.map(\.manualSortIndex).min() ?? 1) - 1
+        case .after(let previousID):
+            guard let previous = allTasks.first(where: { $0.id == previousID }) else {
+                return sortIndex(for: .top, targetList: targetList, in: allTasks)
+            }
+            let next = allTasks.lazy.map(\.manualSortIndex).filter { $0 > previous.manualSortIndex }.min()
+            return next.map { (previous.manualSortIndex + $0) / 2 } ?? previous.manualSortIndex + 1
+        }
+    }
+
     private func rescheduleReminderIfNeeded(for task: SchemaTask) async {
         guard let reminderTime = task.reminderTime, !task.isCompleted else { return }
         guard task.isRoutine || reminderTime > Date() else { return }
@@ -498,18 +521,8 @@ final class TaskViewModel {
         case .createdAt:
             return tasks.sorted(byKey: \.createdAt) { $0 > $1 }
         case .reminderTime:
-            return tasks.sorted(byKey: { ($0.reminderTime, $0.createdAt) }) { lhs, rhs in
-                switch (lhs.0, rhs.0) {
-                case let (left?, right?):
-                    return left < right
-                case (nil, _?):
-                    return false
-                case (_?, nil):
-                    return true
-                case (nil, nil):
-                    return lhs.1 < rhs.1
-                }
-            }
+            // Timed tasks by time, then that day's whole-day tasks (#136).
+            return tasks.sorted(byKey: \.createdAt) { $0 < $1 }.sortedByDue()
         case .alphabetical:
             return tasks.sorted(byKey: \.title) {
                 $0.localizedCaseInsensitiveCompare($1) == .orderedAscending

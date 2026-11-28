@@ -254,9 +254,6 @@ struct ContentView: View {
         if DemoData.isEnabled, DemoData.opensPomodoro {
             listVM.selectPomodoro(from: lists)
         }
-        if DemoData.isEnabled, DemoData.opensUpcoming {
-            listVM.selectSmartView(.upcoming, from: lists)
-        }
         if DemoData.isEnabled, let spot = DemoData.rightClickSpot {
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
                 SchemaMenuPresenter.rightClickForDemo(atFraction: spot)

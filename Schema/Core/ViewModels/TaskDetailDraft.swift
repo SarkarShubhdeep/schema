@@ -40,13 +40,18 @@ struct TaskDetailDraft {
     var afterTaskID: UUID?
 
     var hasReminder: Bool {
-        selectedTime != nil
+        selectedTime != nil || selectedDate != nil
     }
 
+    /// A date alone is a whole-day task (#136); a time alone is its next
+    /// occurrence.
     var computedReminderDate: Date? {
-        guard let time = selectedTime else { return nil }
-
         let calendar = Calendar.current
+        guard let time = selectedTime else {
+            guard !isRoutine, let date = selectedDate else { return nil }
+            return TaskDue.allDay(date, calendar: calendar).storedDate(calendar: calendar)
+        }
+
         let timeComponents = calendar.dateComponents([.hour, .minute], from: time)
 
         if isRoutine {
@@ -54,10 +59,7 @@ struct TaskDetailDraft {
         }
 
         if let date = selectedDate {
-            var dateComponents = calendar.dateComponents([.year, .month, .day], from: date)
-            dateComponents.hour = timeComponents.hour
-            dateComponents.minute = timeComponents.minute
-            return calendar.date(from: dateComponents)
+            return TaskDue(day: calendar.startOfDay(for: date), time: timeComponents).storedDate(calendar: calendar)
         } else {
             return Self.nextOccurrence(hour: timeComponents.hour ?? 0, minute: timeComponents.minute ?? 0)
         }
@@ -78,7 +80,7 @@ struct TaskDetailDraft {
         }
 
         if let reminder = task.reminderTime {
-            selectedTime = reminder
+            selectedTime = task.isAllDay ? nil : reminder
             selectedDate = isRoutine ? nil : reminder
         } else {
             selectedTime = nil

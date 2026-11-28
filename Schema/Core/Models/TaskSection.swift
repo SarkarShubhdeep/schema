@@ -39,9 +39,11 @@ enum TaskSection: Int, CaseIterable, Identifiable {
         TaskSectionClock(now: now, calendar: calendar).section(for: task)
     }
 
-    /// Non-empty sections in display order. Tasks keep their incoming order
-    /// within a section.
-    static func group(_ tasks: [SchemaTask], now: Date = .now, calendar: Calendar = .schema()) -> [TaskSectionGroup] {
+    /// Non-empty sections in display order. In the dated sections tasks are
+    /// in due order: by day, timed tasks by time, then whole-day tasks
+    /// (#136). Otherwise they keep their incoming order; `ordersByDue: false`
+    /// (a routine chain on the page) keeps it everywhere.
+    static func group(_ tasks: [SchemaTask], now: Date = .now, calendar: Calendar = .schema(), ordersByDue: Bool = true) -> [TaskSectionGroup] {
         let clock = TaskSectionClock(now: now, calendar: calendar)
         let byID = Dictionary(tasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var sectionByID: [UUID: TaskSection] = [:]
@@ -64,13 +66,15 @@ enum TaskSection: Int, CaseIterable, Identifiable {
         }
         return allCases.compactMap { section in
             guard let tasks = buckets[section], !tasks.isEmpty else { return nil }
-            return TaskSectionGroup(id: "section-\(section.rawValue)", title: section.title, hint: section.hint, tasks: tasks)
+            let ordered = ordersByDue && section != .someday ? tasks.sortedByDue() : tasks
+            return TaskSectionGroup(id: "section-\(section.rawValue)", title: section.title, hint: section.hint, tasks: ordered)
         }
     }
 
-    /// Today view: one group per page, in sidebar order.
+    /// Today view: one group per page, in sidebar order; in each, timed
+    /// tasks by time, then the rest in their incoming order (#136).
     static func groupByPage(_ tasks: [SchemaTask], pages: [SchemaList]) -> [TaskSectionGroup] {
-        let byList = Dictionary(grouping: tasks) { $0.list?.id }
+        let byList = Dictionary(grouping: tasks.sortedByDue()) { $0.list?.id }
         var groups = pages.compactMap { page -> TaskSectionGroup? in
             guard let tasks = byList[page.id], !tasks.isEmpty else { return nil }
             return TaskSectionGroup(id: "page-\(page.id)", title: page.title, hint: "", tasks: tasks)
@@ -81,21 +85,6 @@ enum TaskSection: Int, CaseIterable, Identifiable {
             groups.append(TaskSectionGroup(id: "page-other", title: "Other", hint: "", tasks: other))
         }
         return groups
-    }
-
-    /// Upcoming view: one group per day, earliest first.
-    static func groupByDay(_ tasks: [SchemaTask], now: Date = .now, calendar: Calendar = .current) -> [TaskSectionGroup] {
-        let dated = tasks.filter { $0.reminderTime != nil }
-            .sorted { ($0.reminderTime ?? .distantFuture) < ($1.reminderTime ?? .distantFuture) }
-        let byDay = Dictionary(grouping: dated) { calendar.startOfDay(for: $0.reminderTime ?? now) }
-        return byDay.keys.sorted().map { day in
-            TaskSectionGroup(
-                id: "day-\(Int(day.timeIntervalSinceReferenceDate))",
-                title: DayLabel.title(for: day, now: now, calendar: calendar),
-                hint: calendar.isDateInTomorrow(day) ? "" : day.formatted(.dateTime.month(.abbreviated).day()),
-                tasks: byDay[day] ?? []
-            )
-        }
     }
 }
 

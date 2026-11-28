@@ -56,9 +56,9 @@ final class NotificationService: NotificationServiceProtocol {
         #if DEBUG
         if DemoData.isEnabled { return }
         #endif
-        guard let reminderTime = task.reminderTime else { return }
-
         cancelReminder(for: task)
+        // A whole-day task has no alert (#136).
+        guard let reminderTime = task.reminderTime, !task.isAllDay else { return }
 
         let content = UNMutableNotificationContent()
         content.title = task.title
@@ -132,7 +132,7 @@ final class NotificationService: NotificationServiceProtocol {
         if DemoData.isEnabled { return }
         #endif
         let pendingTasks = tasks.filter { task in
-            guard task.reminderTime != nil else { return false }
+            guard task.reminderTime != nil, !task.isAllDay else { return false }
             if task.isRoutine {
                 return !task.isCompleted
             }
