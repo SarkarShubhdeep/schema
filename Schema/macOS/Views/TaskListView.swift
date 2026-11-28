@@ -14,6 +14,9 @@ struct TaskListActions {
     let onOpenDetail: (UUID) -> Void
     /// Move `taskID` so it sits before the incomplete row currently at the given index.
     let onReorder: (UUID, Int) -> Void
+    /// A title edited in its row (#136); Esc ends without saving.
+    let onRename: (SchemaTask, String) -> Void
+    let onCancelRename: () -> Void
 }
 
 /// The task list for the selected list.
@@ -102,7 +105,10 @@ struct TaskListView<Header: View>: View {
 
             Color.clear
                 .allowsHitTesting(false)
-                .focusable()
+                // Key handling only: the default also "activates" on Return
+                // and Space, which swallowed Return before it could edit a
+                // title (#136).
+                .focusable(interactions: .edit)
                 .focused(isTaskListFocused)
                 .focusEffectDisabled()
         }
@@ -117,7 +123,7 @@ struct TaskListView<Header: View>: View {
             ContentUnavailableView(
                 "No tasks yet",
                 systemImage: "checklist",
-                description: Text("Press n to add your first task.")
+                description: Text("Press N or click New task to add one.")
             )
             .frame(maxWidth: .infinity, minHeight: 240)
         } else {
@@ -182,7 +188,9 @@ struct TaskListView<Header: View>: View {
             .offset(y: isMoving ? (drag?.translation ?? 0) : 0)
             .zIndex(isMoving ? 1 : 0)
             .transition(.opacity)
-            .gesture(reorderGesture(for: task), including: canDrag ? .all : .subviews)
+            // Alongside the row's own clicks, not over them: as a plain
+            // gesture it swallowed clicks on an open task's ring (#136).
+            .simultaneousGesture(reorderGesture(for: task), including: canDrag ? .all : .subviews)
             .help(canDrag ? "" : "Follows the previous routine task — drag the first task to move the chain")
     }
 
@@ -217,6 +225,9 @@ struct TaskListView<Header: View>: View {
             isSequenceBlocked: isSequenceBlocked(task),
             showListTag: showListTags,
             isLifted: isLifted,
+            isEditingTitle: workspace.editingTaskID == task.id,
+            onRename: { actions.onRename(task, $0) },
+            onCancelRename: actions.onCancelRename,
             onToggle: { actions.onToggle(task) },
             onDelete: { actions.onDelete(task) },
             onSetReminder: { date in actions.onSetReminder(task, date) },

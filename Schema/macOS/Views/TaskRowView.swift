@@ -12,6 +12,10 @@ struct TaskRowView: View {
     let isSequenceBlocked: Bool
     let showListTag: Bool
     var isLifted: Bool = false
+    /// Return on the selected task (#136): the title becomes a field.
+    var isEditingTitle = false
+    var onRename: (String) -> Void = { _ in }
+    var onCancelRename: () -> Void = {}
     let onToggle: () -> Void
     let onDelete: () -> Void
     let onSetReminder: (Date?) -> Void
@@ -22,6 +26,9 @@ struct TaskRowView: View {
     @State private var showReminderPicker = false
     @State private var reminderDate = Date()
     @State private var isHovered = false
+    @State private var draftTitle = ""
+    @State private var isCancellingRename = false
+    @FocusState private var isTitleFieldFocused: Bool
 
     private enum Metrics {
         static let reminderColumnWidth: CGFloat = 148
@@ -81,14 +88,18 @@ struct TaskRowView: View {
     private var titleColumn: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline, spacing: 5) {
-                Text(task.title)
-                    .font(.schemaTask)
-                    // Done titles stay readable (inkMuted passes 4.5:1); the
-                    // strikethrough carries the "done" meaning.
-                    .foregroundStyle(task.isCompleted ? SchemaTheme.inkMuted : .primary)
-                    .strikethrough(task.isCompleted, color: SchemaTheme.inkMuted)
-                    .lineLimit(2)
-                    .truncationMode(.tail)
+                if isEditingTitle {
+                    titleField
+                } else {
+                    Text(task.title)
+                        .font(.schemaTask)
+                        // Done titles stay readable (inkMuted passes 4.5:1); the
+                        // strikethrough carries the "done" meaning.
+                        .foregroundStyle(task.isCompleted ? SchemaTheme.inkMuted : .primary)
+                        .strikethrough(task.isCompleted, color: SchemaTheme.inkMuted)
+                        .lineLimit(2)
+                        .truncationMode(.tail)
+                }
 
                 if task.isRoutine {
                     Image(systemName: "repeat")
@@ -108,6 +119,31 @@ struct TaskRowView: View {
                     .lineLimit(2)
             }
         }
+    }
+
+    /// The title as a field: Return saves, Esc puts it back, clicking
+    /// elsewhere saves.
+    private var titleField: some View {
+        TextField("Task title", text: $draftTitle)
+            .textFieldStyle(.plain)
+            .font(.schemaTask)
+            .foregroundStyle(SchemaTheme.ink)
+            .focused($isTitleFieldFocused)
+            .onSubmit { onRename(draftTitle) }
+            .onKeyPress(.escape) {
+                isCancellingRename = true
+                onCancelRename()
+                return .handled
+            }
+            .onAppear {
+                draftTitle = task.title
+                isCancellingRename = false
+                isTitleFieldFocused = true
+            }
+            .onChange(of: isTitleFieldFocused) { _, focused in
+                if !focused, !isCancellingRename { onRename(draftTitle) }
+            }
+            .accessibilityLabel("Task title")
     }
 
     @ViewBuilder

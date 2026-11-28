@@ -50,13 +50,13 @@ struct NavigationTests {
         let a = UUID(), b = UUID()
         let navigation = Navigation()
         navigation.go(to: .page(a))
-        navigation.go(to: .view(.upcoming))
+        navigation.go(to: .view(.everything))
         navigation.go(to: .page(b))
         navigation.go(to: .page(a))
 
         navigation.forget(page: a)
         #expect(navigation.destination == .page(b))
-        #expect(navigation.backStack == [.view(.today), .view(.upcoming)])
+        #expect(navigation.backStack == [.view(.today), .view(.everything)])
     }
 }
 
@@ -64,7 +64,7 @@ struct NavigationTests {
 struct PinTests {
     @Test func destinationsRoundTripThroughStorage() {
         let id = UUID()
-        for destination in [Destination.page(id), .view(.upcoming), .tool(.pomodoro)] {
+        for destination in [Destination.page(id), .view(.everything), .tool(.pomodoro)] {
             #expect(Destination(storageKey: destination.storageKey) == destination)
         }
         #expect(Destination(storageKey: "page:nope") == nil)

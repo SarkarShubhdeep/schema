@@ -12,6 +12,8 @@ struct TaskListKeyboardActions {
     let onDuplicateSelected: (Set<UUID>) -> Void
     let onSelectAllPending: () -> Void
     let onOpenDetail: (UUID) -> Void
+    /// Return: edit the selected task's title in its row (#136).
+    let onEditTitle: (UUID) -> Void
 }
 
 struct TaskListKeyboardNavigation: ViewModifier {
@@ -23,7 +25,7 @@ struct TaskListKeyboardNavigation: ViewModifier {
     let actions: TaskListKeyboardActions
 
     private var canNavigate: Bool {
-        !workspace.isEditingListName && !workspace.isConfirmingDelete
+        !workspace.isEditingListName && !workspace.isConfirmingDelete && workspace.editingTaskID == nil
     }
 
     private var canPerformActions: Bool {
@@ -79,7 +81,12 @@ struct TaskListKeyboardNavigation: ViewModifier {
                     return .handled
                 }
 
-                return .ignored
+                guard press.modifiers.isEmpty, selection.count == 1,
+                      let taskID = workspace.primarySelectedTaskID ?? selection.first else {
+                    return .ignored
+                }
+                actions.onEditTitle(taskID)
+                return .handled
             }
             .onKeyPress { press in
                 guard canPerformActions, !selection.isEmpty else { return .ignored }

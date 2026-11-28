@@ -87,8 +87,15 @@ final class WorkspaceState {
         showSettings = true
     }
     var notificationItems: [SchemaNotificationItem] = []
-    var isAddTaskExpanded = false
+    /// The New task row is being typed in (#136).
+    var isAddTaskExpanded = false {
+        didSet { if !isAddTaskExpanded { lastAddedTaskID = nil } }
+    }
     var quickEntryListCandidateIndex = 0
+    /// The task the New task row added last, so the next goes under it.
+    var lastAddedTaskID: UUID?
+    /// The task whose title is being edited in its row (Return, #136).
+    var editingTaskID: UUID?
     var taskDetailEditor: TaskDetailEditor?
     var isEditingListName = false
     var sequenceValidationAlert: RoutineSequenceValidationResult?

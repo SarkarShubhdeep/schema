@@ -382,11 +382,8 @@ private struct TaskPropertiesList: View {
                 Spacer()
                 Button("Cancel") { showDatePicker = false }
                 Button("Done") {
+                    // A date with no time is a whole-day task (#136).
                     editor.draft.selectedDate = pickerDate
-                    if editor.draft.selectedTime == nil {
-                        // A due date needs a time; start at 9 AM.
-                        editor.draft.selectedTime = Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: pickerDate)
-                    }
                     showDatePicker = false
                     onSaveSchedule()
                 }
@@ -405,7 +402,8 @@ private struct TaskPropertiesList: View {
             HStack {
                 if draft.selectedTime != nil {
                     Button("Remove", role: .destructive) {
-                        editor.draft.clearReminder()
+                        // Keeps the day: the task becomes a whole-day task.
+                        editor.draft.selectedTime = nil
                         showTimePicker = false
                         onSaveSchedule()
                     }

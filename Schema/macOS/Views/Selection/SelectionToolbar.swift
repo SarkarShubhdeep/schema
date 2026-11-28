@@ -35,7 +35,7 @@ enum RescheduleOption: CaseIterable, Identifiable {
         }
     }
 
-    /// New due date for a task, keeping its time of day (9:00 AM if it had none).
+    /// New due date for a task, keeping its time of day if it had one.
     func date(keepingTimeOf current: Date?, now: Date = .now, calendar: Calendar = .current) -> Date? {
         let startOfToday = calendar.startOfDay(for: now)
         let day: Date?
@@ -48,9 +48,9 @@ enum RescheduleOption: CaseIterable, Identifiable {
         case .noDate: return nil
         }
         guard let day else { return nil }
-        let time = current.map { calendar.dateComponents([.hour, .minute], from: $0) }
-            ?? DateComponents(hour: 9, minute: 0)
-        return calendar.date(bySettingHour: time.hour ?? 9, minute: time.minute ?? 0, second: 0, of: day)
+        // Keeps a timed task's time; anything else becomes a whole-day task (#136).
+        let time = TaskDue(storedDate: current, calendar: calendar)?.time
+        return TaskDue(day: day, time: time).storedDate(calendar: calendar)
     }
 }
 

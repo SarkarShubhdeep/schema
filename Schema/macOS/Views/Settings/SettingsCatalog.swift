@@ -11,7 +11,7 @@ import Foundation
 
 /// A page of the Settings sidebar.
 enum SettingsSection: String, CaseIterable, Identifiable {
-    case general, editor, quickNote, tasks, notifications, github, about
+    case general, editor, quickNote, tasks, keyboard, notifications, github, about
 
     var id: String { rawValue }
 
@@ -21,6 +21,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .editor: "Editor"
         case .quickNote: "Quick note"
         case .tasks: "Tasks & routines"
+        case .keyboard: "Keyboard shortcuts"
         case .notifications: "Notifications"
         case .github: "GitHub"
         case .about: "About"
@@ -33,6 +34,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .editor: "text.cursor"
         case .quickNote: "square.and.pencil"
         case .tasks: "repeat"
+        case .keyboard: "keyboard"
         case .notifications: "bell"
         case .github: "arrow.triangle.branch"
         case .about: "info.circle"

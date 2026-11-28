@@ -61,7 +61,6 @@ struct CommandSearch {
     static let commands: [CommandBarResult] = [
         CommandBarResult(group: .commands, title: "New page", keys: "⌘N", systemImage: "plus", action: .newPage),
         CommandBarResult(group: .commands, title: "Go to Today", systemImage: "sun.max", action: .go(.view(.today))),
-        CommandBarResult(group: .commands, title: "Go to Upcoming", systemImage: "calendar", action: .go(.view(.upcoming))),
         CommandBarResult(group: .commands, title: "Go to Everything", keys: "/", systemImage: "tray.full", action: .go(.view(.everything))),
         CommandBarResult(group: .commands, title: "Open Pomodoro", systemImage: "timer", action: .go(.tool(.pomodoro))),
         CommandBarResult(group: .commands, title: "Open Settings", keys: "⌘,", systemImage: "gearshape", action: .go(.tool(.settings))),

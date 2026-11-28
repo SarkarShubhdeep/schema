@@ -22,7 +22,6 @@ struct WorkspaceView: View {
 
     @State private var shownTasksMemo = ObservedMemo<(sections: [TaskSectionGroup], completed: [SchemaTask])>()
     @State private var dayStatsMemo = ObservedMemo<DayStats>()
-    @FocusState var isAddTaskFocused: Bool
     @FocusState var isTaskListFocused: Bool
 
     var selectedList: SchemaList? {
@@ -87,8 +86,10 @@ struct WorkspaceView: View {
     private func sections(for open: [SchemaTask]) -> [TaskSectionGroup] {
         switch listViewModel.smartView {
         case .today: return TaskSection.groupByPage(open, pages: listViewModel.pages(from: lists))
-        case .upcoming: return TaskSection.groupByDay(open, calendar: calendar)
-        case nil: return TaskSection.group(open, calendar: calendar)
+        case nil:
+            // A routine chain needs its manual order (#136 orders by due otherwise).
+            let keepsOrder = RoutineSequenceOrdering.requiresManualSort(for: selectedList, in: allTasks)
+            return TaskSection.group(open, calendar: calendar, ordersByDue: !keepsOrder)
         }
     }
 
@@ -188,22 +189,20 @@ struct WorkspaceView: View {
                         TodaySummaryTiles(stats: todayStats ?? dayStats)
                     }
 
-                    AddTaskBar(
+                    NewTaskRow(
                         text: Binding(
                             get: { taskViewModel.quickEntryText },
                             set: { taskViewModel.quickEntryText = $0 }
                         ),
-                        isExpanded: $workspace.isAddTaskExpanded,
-                        placeholder: quickEntryPlaceholder,
-                        parsedMentions: quickEntryParsedMentions,
-                        selectedListCandidateIndex: $workspace.quickEntryListCandidateIndex,
-                        onSubmit: submitQuickEntry,
-                        onCancel: closeAddTask,
-                        onOpen: workspace.clearSelection,
-                        onNavigateUp: { moveSelectionFromAddTask(by: -1, in: navigableTaskIDs) },
-                        onNavigateDown: { moveSelectionFromAddTask(by: 1, in: navigableTaskIDs) },
-                        focusBinding: $isAddTaskFocused
+                        isEditing: $workspace.isAddTaskExpanded,
+                        page: listViewModel.selectedListID != nil && selectedList?.isEverythingList == false ? selectedList : nil,
+                        // A task added on Today is due today, all day (#136).
+                        defaultDue: listViewModel.smartView == .today ? .allDay(.now) : nil,
+                        lists: lists,
+                        onAdd: addNewTask,
+                        onLeaveDown: { selectFirstTask(in: navigableTaskIDs) }
                     )
+                    .padding(.horizontal, 4)
                 },
                 incompleteTasks: incomplete,
                 sections: sections,
@@ -223,20 +222,23 @@ struct WorkspaceView: View {
                     onDelete: { taskViewModel.deleteTask($0) },
                     onSetReminder: setReminder,
                     onOpenDetail: openTaskDetail,
-                    onReorder: reorderTask
+                    onReorder: reorderTask,
+                    onRename: renameTask,
+                    onCancelRename: endTitleEditing
                 ),
                 isTaskListFocused: $isTaskListFocused
             )
             .taskListKeyboardNavigation(
                 navigableTaskIDs: navigableTaskIDs,
-                isAddTaskFocused: isAddTaskFocused,
+                isAddTaskFocused: workspace.isAddTaskExpanded || workspace.editingTaskID != nil,
                 isTaskListFocused: $isTaskListFocused,
                 actions: TaskListKeyboardActions(
                     onToggleSelected: toggleSelected,
                     onDeleteSelected: { workspace.requestDelete($0) },
                     onDuplicateSelected: duplicateSelected,
                     onSelectAllPending: selectAllPending,
-                    onOpenDetail: openTaskDetail
+                    onOpenDetail: openTaskDetail,
+                    onEditTitle: { workspace.editingTaskID = $0 }
                 )
             )
             }
@@ -300,11 +302,13 @@ struct WorkspaceView: View {
         }
         .onChange(of: workspace.focusRequest) { _, request in
             guard let request else { return }
-            isAddTaskFocused = request.target == .addTask
             isTaskListFocused = request.target == .taskList
         }
         .onChange(of: workspace.isAddTaskExpanded) { _, expanded in
             if expanded {
+                // The row's AppKit field takes the keyboard; let SwiftUI know
+                // the list lost it, so handing it back later really moves it.
+                isTaskListFocused = false
                 workspace.clearSelection()
             } else {
                 workspace.requestFocus(.taskList)
@@ -352,9 +356,10 @@ struct WorkspaceView: View {
         }
         .workspaceKeyboardShortcuts(
             isAddTaskExpanded: $workspace.isAddTaskExpanded,
-            isAddTaskFocused: $isAddTaskFocused,
             canUndo: taskViewModel.canUndo,
-            allowsSingleKeyShortcuts: scratchpadPage == nil && !workspace.isTaskPageOpen && !listViewModel.showsPomodoro,
+            // Off while typing: N and / are letters then, ⌘Z undoes typing.
+            allowsSingleKeyShortcuts: scratchpadPage == nil && !workspace.isTaskPageOpen && !listViewModel.showsPomodoro
+                && !workspace.isAddTaskExpanded && workspace.editingTaskID == nil,
             onSelectNextList: {
                 withAnimation(SchemaMotion.smooth) {
                     listViewModel.selectNextList(from: lists)
@@ -371,7 +376,6 @@ struct WorkspaceView: View {
                 }
             },
             onCreateList: listViewModel.openNewPage,
-            onCloseAddTask: closeAddTask,
             onUndo: {
                 withAnimation(SchemaMotion.smooth) {
                     taskViewModel.undo()
@@ -441,13 +445,6 @@ struct WorkspaceView: View {
         )
     }
 
-    private var quickEntryPlaceholder: String {
-        guard listViewModel.selectedListID != nil, let selectedList, !selectedList.isEverythingList else {
-            return "Add a task… type @ for a page, date or time"
-        }
-        return "Add to \(selectedList.title)… type @ for a date or time"
-    }
-
     private func headerModel(openCount: Int, doneCount: Int) -> PageHeaderModel {
         if listViewModel.smartView == .today {
             return PageHeaderModel(
@@ -478,11 +475,6 @@ struct WorkspaceView: View {
             kindLabel: "View", kindSystemImage: "tray.full",
             openCount: openCount, doneCount: doneCount, renamableList: nil
         )
-    }
-
-    private var quickEntryParsedMentions: ParsedAtMentions? {
-        let parsed = AtMentionParser.preview(taskViewModel.quickEntryText, lists: lists)
-        return parsed.hasPreviewContent ? parsed : nil
     }
 }
 

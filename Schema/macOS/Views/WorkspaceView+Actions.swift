@@ -6,44 +6,51 @@
 import SwiftUI
 
 extension WorkspaceView {
-    // MARK: Quick entry
+    // MARK: New task row (#136)
 
-    func submitQuickEntry() {
-        let text = taskViewModel.quickEntryText
-        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-
-        let parsed = AtMentionParser.commit(text, lists: lists)
-        let targetList = parsed.resolvedList(at: workspace.quickEntryListCandidateIndex)
-            ?? parsed.detectedList
-            ?? selectedList
-        let title = parsed.cleanTitle.isEmpty ? text : parsed.cleanTitle
-        guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-
-        withAnimation(SchemaMotion.smooth) {
-            _ = taskViewModel.addTask(
-                to: targetList,
-                title: title,
+    /// Adds a task from the New task row: at the top of the list, then each
+    /// next one under the one before, so they read in the order typed.
+    func addNewTask(_ draft: NewTaskDraft) {
+        let placement: NewTaskPlacement = workspace.lastAddedTaskID.map { .after($0) } ?? .top
+        let task = withAnimation(SchemaMotion.smooth) {
+            taskViewModel.addTask(
+                to: draft.page ?? selectedList,
+                title: draft.title,
                 defaultWritableListID: listViewModel.defaultWritableListID,
                 lists: lists,
                 allTasks: allTasks,
-                reminderTime: parsed.mergedReminderDate()
+                reminderTime: draft.due?.storedDate(),
+                placement: placement
             )
         }
-        workspace.quickEntryListCandidateIndex = 0
-        workspace.isAddTaskExpanded = true
-        workspace.requestFocus(.addTask)
+        if let task { workspace.lastAddedTaskID = task.id }
     }
 
+    /// Stops typing in the New task row without adding anything.
     func closeAddTask() {
-        taskViewModel.quickEntryText = ""
-        workspace.quickEntryListCandidateIndex = 0
         workspace.isAddTaskExpanded = false
         workspace.requestFocus(.taskList)
     }
 
-    func moveSelectionFromAddTask(by offset: Int, in navigableTaskIDs: [UUID]) {
-        guard !workspace.isEditingListName else { return }
-        workspace.moveSelection(by: offset, in: navigableTaskIDs)
+    /// ↓ from the New task row: the first task, selected.
+    func selectFirstTask(in navigableTaskIDs: [UUID]) {
+        guard let first = navigableTaskIDs.first else { return }
+        workspace.selectSingle(first)
+        workspace.requestFocus(.taskList)
+    }
+
+    // MARK: Title editing (#136)
+
+    func renameTask(_ task: SchemaTask, to title: String) {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty, trimmed != task.title {
+            taskViewModel.updateTitle(task, title: trimmed)
+        }
+        endTitleEditing()
+    }
+
+    func endTitleEditing() {
+        workspace.editingTaskID = nil
         workspace.requestFocus(.taskList)
     }
 
@@ -191,7 +198,7 @@ extension WorkspaceView {
     }
 
     /// A mention chip (#81): the page, the task as a page, or the day on
-    /// Today (for today) or Upcoming.
+    /// Today (for today) or Everything, where dated tasks are in order.
     func openMention(_ mention: EditorMention) {
         withAnimation(SchemaMotion.smooth) {
             switch mention {
@@ -201,8 +208,11 @@ extension WorkspaceView {
             case .task(let id):
                 openTaskDetail(id)
             case .date(let date):
-                let view: SmartView = Calendar.schema().isDateInToday(date) ? .today : .upcoming
-                listViewModel.selectSmartView(view, from: lists)
+                if Calendar.schema().isDateInToday(date) {
+                    listViewModel.selectSmartView(.today, from: lists)
+                } else {
+                    listViewModel.selectEverythingList(from: lists)
+                }
             }
         }
     }
@@ -296,9 +306,11 @@ extension WorkspaceView {
 
     // MARK: Misc
 
+    /// A click outside. The New task row closes, keeping what was typed as
+    /// a task, as Reminders does.
     func dismissActiveEditing() {
         if workspace.isAddTaskExpanded {
-            closeAddTask()
+            workspace.isAddTaskExpanded = false
         }
         workspace.clearSelection()
     }

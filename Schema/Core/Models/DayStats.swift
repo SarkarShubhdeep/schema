@@ -69,17 +69,19 @@ struct DayStats {
             }
             let isCompleted = task.isCompleted
             let reminder = task.reminderTime
+            // Whole-day tasks count as due but have no time to remind at (#136).
+            let alertTime = task.isAllDay ? nil : reminder
             // As TaskSection: a routine with no time is due on the days it runs.
             let runsToday = task.isRoutine && task.effectiveRoutineDays.contains(clock.weekday)
             if !isCompleted {
                 let isDueToday = reminder.map { $0 < clock.startOfTomorrow } ?? runsToday
                 if isDueToday {
                     dueToday += 1
-                    if let reminder, reminder > now, reminder < (nextDueTime ?? .distantFuture) {
-                        nextDueTime = reminder
+                    if let alertTime, alertTime > now, alertTime < (nextDueTime ?? .distantFuture) {
+                        nextDueTime = alertTime
                     }
                 }
-                if let reminder, reminder > now {
+                if let reminder = alertTime, reminder > now {
                     upcoming.append((task, reminder))
                 }
             }

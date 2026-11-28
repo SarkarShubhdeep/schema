@@ -41,7 +41,7 @@ struct SidebarView: View {
             ) {
                 listViewModel.go(to: .view(.today))
             }
-            SidebarSections(lists: lists, upcomingCount: summary.upcoming, listViewModel: listViewModel)
+            SidebarSections(lists: lists, listViewModel: listViewModel)
                 .frame(maxHeight: .infinity)
 
             HStack(spacing: ShellMetrics.innerGap) {
@@ -88,11 +88,10 @@ struct SidebarView: View {
     }
 }
 
-/// Open tasks due today and later, and the next reminder still to come
+/// Open tasks due today, and the next reminder still to come
 /// today, from one pass over the tasks (#45).
 struct TodaySummary {
     var today = 0
-    var upcoming = 0
     var nextReminder: Date?
 
     init(tasks: [SchemaTask], now: Date = .now) {
@@ -100,12 +99,11 @@ struct TodaySummary {
         for task in tasks where !task.isCompleted {
             if clock.section(for: task) == .today {
                 today += 1
-                if let reminder = task.reminderTime, reminder >= now, reminder < clock.startOfTomorrow,
+                if !task.isAllDay, let reminder = task.reminderTime, reminder >= now, reminder < clock.startOfTomorrow,
                    nextReminder.map({ reminder < $0 }) ?? true {
                     nextReminder = reminder
                 }
             }
-            if let reminder = task.reminderTime, reminder >= clock.startOfTomorrow { upcoming += 1 }
         }
     }
 }

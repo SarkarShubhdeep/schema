@@ -24,8 +24,6 @@ enum DemoData {
 
     /// `-SchemaDemoToday` opens on the Today view.
     static let opensToday = CommandLine.arguments.contains("-SchemaDemoToday")
-    /// `-SchemaDemoUpcoming` opens on the Upcoming view.
-    static let opensUpcoming = CommandLine.arguments.contains("-SchemaDemoUpcoming")
     /// `-SchemaDemoSidebarSection pinned` opens only that sidebar section (#120).
     static let sidebarSection = value(after: "-SchemaDemoSidebarSection").flatMap(SidebarSection.init(rawValue:))
     /// `-SchemaDemoNoPins` starts with nothing pinned.
@@ -136,9 +134,9 @@ enum DemoData {
             defaults.set(true, forKey: "schema.preferences.isSidebarCollapsed")
             defaults.set(true, forKey: "schema.preferences.isDetailsPanelCollapsed")
         }
-        // Upcoming and the Ideas page pinned (#120), unless asked not to.
+        // Pomodoro pinned (#120), unless asked not to.
         if !CommandLine.arguments.contains("-SchemaDemoNoPins") {
-            defaults.set(["view:upcoming"], forKey: "schema.preferences.pinned")
+            defaults.set(["tool:pomodoro"], forKey: "schema.preferences.pinned")
         }
         // A few snippets (#101), so Settings and the editor have some to show.
         defaults.set(SnippetStore.encode([

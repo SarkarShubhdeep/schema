@@ -12,13 +12,11 @@ import Observation
 /// Views gather tasks from every page; they can't be renamed or deleted.
 nonisolated enum ViewKind: String, CaseIterable, Hashable, Sendable {
     case today
-    case upcoming
     case everything
 
     var title: String {
         switch self {
         case .today: "Today"
-        case .upcoming: "Upcoming"
         case .everything: "Everything"
         }
     }
@@ -26,16 +24,14 @@ nonisolated enum ViewKind: String, CaseIterable, Hashable, Sendable {
     var systemImage: String {
         switch self {
         case .today: "sun.max"
-        case .upcoming: "calendar"
         case .everything: "tray.full"
         }
     }
 
-    /// Today and Upcoming filter tasks; Everything shows them all.
+    /// Today filters tasks; Everything shows them all.
     var smartView: SmartView? {
         switch self {
         case .today: .today
-        case .upcoming: .upcoming
         case .everything: nil
         }
     }
@@ -43,7 +39,6 @@ nonisolated enum ViewKind: String, CaseIterable, Hashable, Sendable {
     init(_ smartView: SmartView) {
         switch smartView {
         case .today: self = .today
-        case .upcoming: self = .upcoming
         }
     }
 }

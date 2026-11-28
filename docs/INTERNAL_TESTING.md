@@ -32,9 +32,10 @@ Schema v0.1 is distributed via **TestFlight for Mac** for internal testing.
 
 | Shortcut | Action |
 |----------|--------|
-| `n` | Open quick-add task field |
-| `Enter` | Save task (when add field is focused) |
-| `Esc` | Close add task field |
+| `n` | Type in the New task row |
+| `Enter` | Add the task (in the New task row); edit the title (on a selected task) |
+| `Tab` | Set the highlighted date (in the New task row) |
+| `Esc` | Keep a highlighted date as words, or leave the New task row |
 | `Cmd+Z` | Undo last task action |
 | `Cmd+N` | New list |
 | `Ctrl+Tab` | Next list |
@@ -48,8 +49,9 @@ Schema v0.1 is distributed via **TestFlight for Mac** for internal testing.
 - [ ] First launch seeds default lists (Everything, Daily Todos, Github Work, Groceries)
 - [ ] Create, complete, and delete tasks
 - [ ] Undo after completing or deleting a task
-- [ ] Switch lists via tabs and `Cmd+1`–`Cmd+9`
-- [ ] Quick entry: press `n`, type, press Enter
+- [ ] Switch lists via the sidebar and `Ctrl+Tab`
+- [ ] New task row: press `n`, type `workout today 5 pm`, Tab, Enter
+- [ ] Settings › Keyboard shortcuts lists every shortcut
 - [ ] Everything view shows tasks from all lists
 - [ ] All Lists grid opens and navigates to a list
 
