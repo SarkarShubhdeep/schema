@@ -4,6 +4,8 @@ All notable changes to Schema are documented in this file.
 
 ## [Unreleased]
 
+## [0.5.8] — 2026-11-28
+
 ### Added
 
 - A New task row at the top of every list (#136), in place of the add-task bar. It stays pinned under the header while the list scrolls; the page title, and Today's cards, scroll away above it. Click it or press N, type, and Return adds the task and keeps the row open for the next; each lands under the one before. Clicking away or Esc keeps what you typed as a task. Dates in plain words are highlighted as you type ("workout today 5 pm", "pay rent friday", "dentist dec 4", "call mom @tomorrow"): Tab or Return sets the date, Esc keeps the words. Type @ and a page's name to add the task to that page.
