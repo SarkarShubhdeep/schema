@@ -188,22 +188,21 @@ struct WorkspaceView: View {
                     if listViewModel.smartView == .today {
                         TodaySummaryTiles(stats: todayStats ?? dayStats)
                     }
-
-                    NewTaskRow(
-                        text: Binding(
-                            get: { taskViewModel.quickEntryText },
-                            set: { taskViewModel.quickEntryText = $0 }
-                        ),
-                        isEditing: $workspace.isAddTaskExpanded,
-                        page: listViewModel.selectedListID != nil && selectedList?.isEverythingList == false ? selectedList : nil,
-                        // A task added on Today is due today, all day (#136).
-                        defaultDue: listViewModel.smartView == .today ? .allDay(.now) : nil,
-                        lists: lists,
-                        onAdd: addNewTask,
-                        onLeaveDown: { selectFirstTask(in: navigableTaskIDs) }
-                    )
-                    .padding(.horizontal, 4)
                 },
+                pinned: NewTaskRow(
+                    text: Binding(
+                        get: { taskViewModel.quickEntryText },
+                        set: { taskViewModel.quickEntryText = $0 }
+                    ),
+                    isEditing: $workspace.isAddTaskExpanded,
+                    page: listViewModel.selectedListID != nil && selectedList?.isEverythingList == false ? selectedList : nil,
+                    // A task added on Today is due today, all day (#136).
+                    defaultDue: listViewModel.smartView == .today ? .allDay(.now) : nil,
+                    lists: lists,
+                    onAdd: addNewTask,
+                    onLeaveDown: { selectFirstTask(in: navigableTaskIDs) }
+                )
+                .padding(.horizontal, 4),
                 incompleteTasks: incomplete,
                 sections: sections,
                 completedTasks: completed,

@@ -31,13 +31,16 @@ struct TaskListActions {
 /// Rows sit directly in a `LazyVStack` so only the visible ones are built
 /// (#45: a 1,000-task page). Each row draws its own slice of the section's
 /// card, so the cards still read as one rounded box.
-struct TaskListView<Header: View>: View {
+struct TaskListView<Header: View, Pinned: View>: View {
     @Environment(WorkspaceState.self) private var workspace
 
     /// Identity of what is shown (page or view); a new key resets scrolling.
     let pageKey: String
-    /// Page header and quick add, scrolled with the tasks.
+    /// Page title (and Today's cards), scrolled away with the tasks.
     let header: Header
+    /// The New task row (#136): stays at the top, under the header island,
+    /// while the list scrolls beneath it.
+    let pinned: Pinned
     /// Open tasks in display order: `sections` flattened.
     let incompleteTasks: [SchemaTask]
     let sections: [TaskSectionGroup]
@@ -67,10 +70,31 @@ struct TaskListView<Header: View>: View {
         ZStack {
             ScrollViewReader { proxy in
                 ScrollView(.vertical) {
-                    LazyVStack(alignment: .leading, spacing: 0) {
+                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                         header
-                            .padding(.bottom, TaskListMetrics.sectionSpacing)
-                        content
+                            .padding(.bottom, TaskListMetrics.sectionSpacing - TaskListMetrics.pinnedPadding)
+                        Section {
+                            content
+                        } header: {
+                            pinned
+                                .padding(.vertical, TaskListMetrics.pinnedPadding)
+                                // Opaque, so tasks slide under it, not through
+                                // it, with a short fade below instead of a hard cut.
+                                .background {
+                                    SchemaTheme.canvas
+                                        .overlay(alignment: .bottom) {
+                                            LinearGradient(
+                                                colors: [SchemaTheme.canvas, SchemaTheme.canvas.opacity(0)],
+                                                startPoint: .top,
+                                                endPoint: .bottom
+                                            )
+                                            .frame(height: 14)
+                                            .offset(y: 14)
+                                            .allowsHitTesting(false)
+                                        }
+                                }
+                                .padding(.bottom, TaskListMetrics.sectionSpacing - TaskListMetrics.pinnedPadding)
+                        }
                     }
                     .coordinateSpace(name: taskListCoordinateSpace)
                     .onPreferenceChange(RowFramePreferenceKey.self) { frames in
@@ -81,13 +105,15 @@ struct TaskListView<Header: View>: View {
                     }
                     .frame(maxWidth: TaskListMetrics.maxContentWidth)
                     .padding(.horizontal, TaskListMetrics.horizontalInset)
-                    .padding(.top, TaskListMetrics.topInset + contentInsets.top)
+                    .padding(.top, TaskListMetrics.topInset)
                     .padding(.bottom, TaskListMetrics.bottomInset + contentInsets.bottom)
                     .frame(maxWidth: .infinity)
                     .themedScrollBars()
                 }
                 .scrollIndicators(.automatic)
-                .contentMargins(.top, contentInsets.top, for: .scrollIndicators)
+                // The header island's room as a safe area, not padding: content
+                // still scrolls up under it, and the pinned row stops below it.
+                .safeAreaPadding(.top, contentInsets.top)
                 .contentMargins(.bottom, contentInsets.bottom, for: .scrollIndicators)
                 .onChange(of: workspace.primarySelectedTaskID) { _, taskID in
                     guard let taskID else { return }
@@ -334,6 +360,8 @@ private enum TaskListMetrics {
     static let maxContentWidth: CGFloat = ShellMetrics.contentWidth
     static let rowSpacing: CGFloat = 2
     static let sectionSpacing: CGFloat = 22
+    /// Space around the pinned New task row.
+    static let pinnedPadding: CGFloat = 8
     static let topInset: CGFloat = 20
     /// Leaves room for the floating selection toolbar over the last task.
     static let bottomInset: CGFloat = 104
