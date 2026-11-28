@@ -208,6 +208,7 @@ struct WorkspaceView: View {
                 completedTasks: completed,
                 // Today groups by page, so the page tag would repeat the heading.
                 showListTags: listViewModel.selectedListID == nil && listViewModel.smartView != .today,
+                ordersByDue: listViewModel.smartView == .today || !requiresManualSort,
                 taskViewModel: taskViewModel,
                 isSequenceBlocked: { task in
                     RoutineSequenceOrdering.isBlocked(

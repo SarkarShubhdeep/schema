@@ -46,6 +46,9 @@ struct TaskListView<Header: View, Pinned: View>: View {
     let sections: [TaskSectionGroup]
     let completedTasks: [SchemaTask]
     let showListTags: Bool
+    /// Dated tasks are in due order (#136), so a drag can only move a task
+    /// among tasks due the same way: timed tasks keep their time's place.
+    var ordersByDue = false
     let taskViewModel: TaskViewModel
     let isSequenceBlocked: (SchemaTask) -> Bool
     let actions: TaskListActions
@@ -199,7 +202,8 @@ struct TaskListView<Header: View, Pinned: View>: View {
 
     private func incompleteRow(for task: SchemaTask) -> some View {
         let isMoving = drag?.movingIDs.contains(task.id) == true
-        let canDrag = taskViewModel.canMoveTask(task, in: incompleteTasks)
+        let isTimed = ordersByDue && task.due.map { !$0.isAllDay } == true
+        let canDrag = !isTimed && taskViewModel.canMoveTask(task, in: incompleteTasks)
 
         return taskRow(for: task, isLifted: isMoving)
             .id(task.id)
@@ -217,7 +221,9 @@ struct TaskListView<Header: View, Pinned: View>: View {
             // Alongside the row's own clicks, not over them: as a plain
             // gesture it swallowed clicks on an open task's ring (#136).
             .simultaneousGesture(reorderGesture(for: task), including: canDrag ? .all : .subviews)
-            .help(canDrag ? "" : "Follows the previous routine task — drag the first task to move the chain")
+            .help(canDrag ? "" : (isTimed
+                ? "Sorted by its time; change the time to move it"
+                : "Follows the previous routine task — drag the first task to move the chain"))
     }
 
     private var completedHeader: some View {
@@ -301,7 +307,7 @@ struct TaskListView<Header: View, Pinned: View>: View {
     private func insertionIndex(for session: DragSession) -> Int {
         let rowFrames = rowFrames.frames
         guard let frame = rowFrames[session.taskID] else { return session.insertionIndex }
-        let range = sectionRange(containing: session.taskID)
+        let range = dropRange(containing: session.taskID)
         let draggedMidY = frame.midY + session.translation
 
         let proposed = incompleteTasks[range].firstIndex { task in
@@ -312,6 +318,24 @@ struct TaskListView<Header: View, Pinned: View>: View {
 
         let valid = taskViewModel.validInsertionIndex(proposed, in: incompleteTasks, excluding: session.movingIDs)
         return min(max(valid, range.lowerBound), range.upperBound)
+    }
+
+    /// Where a dragged task can land and stay (#142): its section, and when
+    /// the section is in due order, only among the tasks due on the same day
+    /// with no time (or with no date). Anywhere else it would snap back.
+    private func dropRange(containing taskID: UUID) -> Range<Int> {
+        let section = sectionRange(containing: taskID)
+        guard ordersByDue, let index = incompleteTasks.firstIndex(where: { $0.id == taskID }) else { return section }
+        let key = incompleteTasks[index].due?.day
+        var lower = index
+        while lower > section.lowerBound, incompleteTasks[lower - 1].due?.isAllDay != false, incompleteTasks[lower - 1].due?.day == key {
+            lower -= 1
+        }
+        var upper = index + 1
+        while upper < section.upperBound, incompleteTasks[upper].due?.isAllDay != false, incompleteTasks[upper].due?.day == key {
+            upper += 1
+        }
+        return lower..<upper
     }
 
     /// Indices in `incompleteTasks` covered by the section that holds `taskID`.
@@ -342,7 +366,7 @@ struct TaskListView<Header: View, Pinned: View>: View {
     private func indicatorY(for session: DragSession) -> CGFloat? {
         let rowFrames = rowFrames.frames
         let index = session.insertionIndex
-        let range = sectionRange(containing: session.taskID)
+        let range = dropRange(containing: session.taskID)
         if index < range.upperBound, let frame = rowFrames[incompleteTasks[index].id] {
             return frame.minY - TaskListMetrics.rowSpacing / 2
         }
