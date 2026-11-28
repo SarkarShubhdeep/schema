@@ -35,9 +35,11 @@ enum RowSwipeAction {
 
 private enum SwipeMetrics {
     /// How far the row stays open to show the button.
-    static let revealWidth: CGFloat = 84
+    static let revealWidth: CGFloat = 64
     /// Past this the action happens on release.
     static let commitWidth: CGFloat = 200
+    /// The button is wide enough to show its icon.
+    static let iconRoom: CGFloat = 40
     static let cornerRadius: CGFloat = 12
 }
 
@@ -75,28 +77,27 @@ struct TrailingSwipeAction: ViewModifier {
     }
 
     private var actionButton: some View {
-        let isPastCommit = -offset >= SwipeMetrics.commitWidth
+        let width = max(-offset, 0)
+        let shape = RoundedRectangle(cornerRadius: SwipeMetrics.cornerRadius, style: .continuous)
         return Button(action: commit) {
-            VStack(spacing: 2) {
-                Image(systemName: action.systemImage)
-                    .font(.system(size: 14, weight: .semibold))
-                if -offset >= SwipeMetrics.revealWidth - 8 {
-                    Text(action.title)
-                        .font(.schemaControl)
+            shape
+                .fill(action.tint)
+                .overlay {
+                    // Icon only, and only once there's room for it; it fades
+                    // in rather than spilling out of a thin sliver.
+                    Image(systemName: action.systemImage)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .opacity(width >= SwipeMetrics.iconRoom ? 1 : 0)
+                        .animation(SchemaMotion.fast, value: width >= SwipeMetrics.iconRoom)
                 }
-            }
-            .foregroundStyle(.white)
-            .frame(width: max(-offset, 0))
-            .frame(maxHeight: .infinity)
-            .frame(maxWidth: .infinity, alignment: isPastCommit ? .leading : .center)
-            .background(
-                RoundedRectangle(cornerRadius: SwipeMetrics.cornerRadius, style: .continuous)
-                    .fill(action.tint)
-            )
-            .contentShape(Rectangle())
+                .clipShape(shape)
+                .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .frame(width: max(-offset, 0))
+        .frame(width: width)
+        .frame(maxHeight: .infinity)
+        .help(action.title)
         .accessibilityLabel(action.title)
     }
 
