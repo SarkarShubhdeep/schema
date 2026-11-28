@@ -270,6 +270,10 @@ struct TaskListView<Header: View, Pinned: View>: View {
             onDeselect: workspace.clearSelection,
             onOpenDetail: { actions.onOpenDetail(task.id) }
         )
+        // Two fingers right to left: delete (#143). ⌘Z brings it back.
+        .trailingSwipeAction(.delete, isEnabled: drag == nil && workspace.editingTaskID != task.id) {
+            withAnimation(SchemaMotion.smooth) { actions.onDelete(task) }
+        }
     }
 
     // MARK: Drag to reorder
