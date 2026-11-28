@@ -4,6 +4,8 @@ All notable changes to Schema are documented in this file.
 
 ## [Unreleased]
 
+## [0.5.9] — 2026-11-28
+
 ### Added
 
 - Swipe a task left to delete it (#143). With two fingers on the trackpad, a short swipe right to left slides the row aside and shows a trash button; a long one deletes it. The row fades out softly at the left edge as it slides. ⌘Z brings it back. Up-and-down scrolling still scrolls the list.
