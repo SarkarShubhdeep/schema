@@ -163,6 +163,7 @@ struct TaskListView<Header: View, Pinned: View>: View {
                 ForEach(Array(group.tasks.enumerated()), id: \.element.id) { position, task in
                     incompleteRow(for: task)
                         .cardSlice(.init(index: position, count: group.tasks.count))
+                        .modifier(swipeToDelete(task))
                 }
             }
 
@@ -175,6 +176,7 @@ struct TaskListView<Header: View, Pinned: View>: View {
                         taskRow(for: task)
                             .id(task.id)
                             .cardSlice(.init(index: position, count: completedTasks.count), isQuiet: true)
+                            .modifier(swipeToDelete(task))
                             .transition(.opacity)
                     }
                 }
@@ -270,8 +272,12 @@ struct TaskListView<Header: View, Pinned: View>: View {
             onDeselect: workspace.clearSelection,
             onOpenDetail: { actions.onOpenDetail(task.id) }
         )
-        // Two fingers right to left: delete (#143). ⌘Z brings it back.
-        .trailingSwipeAction(.delete, isEnabled: drag == nil && workspace.editingTaskID != task.id) {
+    }
+
+    /// Two fingers right to left: delete (#143). ⌘Z brings it back. Goes on
+    /// the row's slice of the card, so the whole row slides, card and all.
+    private func swipeToDelete(_ task: SchemaTask) -> some ViewModifier {
+        TrailingSwipeAction(action: .delete, isEnabled: drag == nil && workspace.editingTaskID != task.id) {
             withAnimation(SchemaMotion.smooth) { actions.onDelete(task) }
         }
     }
