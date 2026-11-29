@@ -29,7 +29,7 @@ enum SchemaButtonSize {
 
     var height: CGFloat { self == .regular ? 34 : 28 }
     var horizontalPadding: CGFloat { self == .regular ? 16 : 12 }
-    var font: Font { self == .regular ? .schemaControl : .satoshi(12, weight: .medium, relativeTo: .caption) }
+    var font: Font { self == .regular ? .schemaControl : .schema(12, weight: .medium) }
 }
 
 struct SchemaButtonStyle: ButtonStyle {

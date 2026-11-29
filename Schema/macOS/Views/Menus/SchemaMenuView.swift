@@ -5,7 +5,7 @@
 //  How a Schema menu looks (#83, Menus board): a surface panel with a
 //  hairline border, 12 pt corners and a soft shadow; 30 pt rows; the hover
 //  fill for the pointer and arrow keys, plus the focus ring for the keyboard;
-//  checks on the left, shortcuts and › on the right in Space Grotesk; Delete
+//  checks on the left, shortcuts and › on the right; Delete
 //  in red. The same look as the editor's menus (editor.css).
 //
 
@@ -48,7 +48,7 @@ struct SchemaMenuView: View {
                 .accessibilityHidden(true)
         case .header:
             Text(item.title.uppercased())
-                .font(.spaceGrotesk(11, weight: .semibold, relativeTo: .caption2))
+                .font(.schema(11, weight: .semibold))
                 .tracking(0.88)
                 .foregroundStyle(SchemaTheme.inkMuted)
                 .lineLimit(1)
@@ -93,19 +93,19 @@ private struct SchemaMenuRow: View {
         HStack(spacing: 8) {
             if hasChecks {
                 Text(item.isChecked ? "\u{2713}" : "")
-                    .font(.satoshi(12, weight: .medium, relativeTo: .caption))
+                    .font(.schema(12, weight: .medium))
                     .foregroundStyle(ink)
                     .frame(width: 14, alignment: .leading)
                     .accessibilityHidden(true)
             }
             Text(item.title)
-                .font(.satoshi(13, weight: .medium, relativeTo: .callout))
+                .font(.schema(13, weight: .medium))
                 .foregroundStyle(ink)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let trail {
                 Text(trail)
-                    .font(.spaceGrotesk(11, weight: .medium, relativeTo: .caption2))
+                    .font(.schema(11, weight: .medium))
                     .foregroundStyle(item.isDestructive && !item.isDisabled ? SchemaTheme.danger : SchemaTheme.inkMuted)
                     .accessibilityHidden(true)
             }

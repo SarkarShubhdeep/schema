@@ -23,7 +23,7 @@ struct SidebarSearchPill: View {
                     .font(.schemaBody)
                 Spacer(minLength: 4)
                 Text("⌘K")
-                    .font(.spaceGrotesk(11, weight: .medium, relativeTo: .caption2))
+                    .font(.schema(11, weight: .medium))
                     .foregroundStyle(SchemaTheme.inkMuted)
                     .padding(.horizontal, 6)
                     .frame(minHeight: 20)
@@ -70,7 +70,7 @@ struct SidebarTodayTile: View {
                     )
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Today")
-                        .font(.spaceGrotesk(16, weight: .semibold, relativeTo: .headline))
+                        .font(.schema(16, weight: .semibold))
                     Text(subtitle)
                         .font(.schemaCaption)
                         .lineLimit(1)
@@ -78,7 +78,7 @@ struct SidebarTodayTile: View {
                 }
                 Spacer(minLength: 4)
                 Text("\(openCount)")
-                    .font(.spaceGrotesk(20, weight: .semibold, relativeTo: .title3).monospacedDigit())
+                    .font(.schema(20, weight: .semibold).monospacedDigit())
             }
             .foregroundStyle(isActive ? SchemaTheme.canvas : SchemaTheme.ink)
             .padding(.horizontal, 12)

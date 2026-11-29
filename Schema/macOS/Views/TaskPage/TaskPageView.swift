@@ -141,7 +141,7 @@ struct TaskPageView: View {
 
             TextField("Task title", text: $title, axis: .vertical)
                 .textFieldStyle(.plain)
-                .font(.spaceGrotesk(32, weight: .semibold, relativeTo: .largeTitle))
+                .font(.schema(26, weight: .bold))
                 .foregroundStyle(task.isCompleted ? SchemaTheme.inkMuted : SchemaTheme.ink)
                 .strikethrough(task.isCompleted, color: SchemaTheme.inkMuted)
                 .lineLimit(1...4)

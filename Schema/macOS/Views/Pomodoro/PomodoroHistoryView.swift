@@ -76,7 +76,7 @@ struct PomodoroHistoryView: View {
                 ForEach(PomodoroHistory.week(shown, now: .now, calendar: calendar)) { row in
                     GridRow {
                         Text(row.isToday ? "Today" : row.day.formatted(.dateTime.weekday(.abbreviated)))
-                            .font(.spaceGrotesk(13, weight: row.isToday ? .semibold : .medium, relativeTo: .callout))
+                            .font(.schema(13, weight: row.isToday ? .semibold : .medium))
                             .foregroundStyle(row.isToday ? SchemaTheme.ink : SchemaTheme.inkMuted)
                             .lineLimit(1)
                             .fixedSize()
@@ -85,10 +85,10 @@ struct PomodoroHistoryView: View {
                         squares(for: row, running: row.isToday ? running : [])
                         VStack(alignment: .trailing, spacing: 1) {
                             Text(row.sessions.isEmpty ? "—" : PomodoroHistory.duration(row.totalMinutes))
-                                .font(.spaceGrotesk(13, weight: .medium, relativeTo: .callout).monospacedDigit())
+                                .font(.schema(13, weight: .medium).monospacedDigit())
                                 .foregroundStyle(SchemaTheme.ink)
                             Text(sessionCount(row.sessions.count))
-                                .font(.satoshi(11, relativeTo: .caption2))
+                                .font(.schema(11))
                                 .foregroundStyle(SchemaTheme.inkMuted)
                         }
                         .lineLimit(1)
@@ -101,7 +101,7 @@ struct PomodoroHistoryView: View {
             }
             HStack(spacing: 12) {
                 Text("One square is one finished focus session. Longer sessions are darker. The outlined one is running.")
-                    .font(.satoshi(12, relativeTo: .caption))
+                    .font(.schema(12))
                     .foregroundStyle(SchemaTheme.inkMuted)
                 Spacer(minLength: 8)
                 HStack(spacing: 4) {
@@ -109,7 +109,7 @@ struct PomodoroHistoryView: View {
                     ForEach([2, 3, 4], id: \.self) { PomodoroSquare(level: $0, size: 12, radius: 3) }
                     Text("50 min")
                 }
-                .font(.spaceGrotesk(11, weight: .medium, relativeTo: .caption2))
+                .font(.schema(11, weight: .medium))
                 .foregroundStyle(SchemaTheme.inkMuted)
                 .fixedSize()
                 .accessibilityHidden(true)
@@ -158,7 +158,7 @@ struct PomodoroHistoryView: View {
                             .frame(height: cell)
                     }
                 }
-                .font(.spaceGrotesk(11, weight: .medium, relativeTo: .caption2))
+                .font(.schema(11, weight: .medium))
                 .foregroundStyle(SchemaTheme.inkMuted)
                 .fixedSize()
 
@@ -167,7 +167,7 @@ struct PomodoroHistoryView: View {
                         ZStack(alignment: .topLeading) {
                             ForEach(year.months, id: \.column) { month in
                                 Text(month.name)
-                                    .font(.spaceGrotesk(11, weight: .medium, relativeTo: .caption2))
+                                    .font(.schema(11, weight: .medium))
                                     .foregroundStyle(SchemaTheme.inkMuted)
                                     .fixedSize()
                                     .offset(x: CGFloat(month.column) * (cell + gap))
@@ -196,7 +196,7 @@ struct PomodoroHistoryView: View {
 
             HStack(spacing: 12) {
                 Text("\(hours(year.totalMinutes)) in the last year. One square is one day.")
-                    .font(.satoshi(12, relativeTo: .caption))
+                    .font(.schema(12))
                     .foregroundStyle(SchemaTheme.inkMuted)
                 Spacer(minLength: 8)
                 HStack(spacing: 4) {
@@ -204,7 +204,7 @@ struct PomodoroHistoryView: View {
                     ForEach(0..<5, id: \.self) { PomodoroSquare(level: $0, size: 12, radius: 3) }
                     Text("More")
                 }
-                .font(.spaceGrotesk(11, weight: .medium, relativeTo: .caption2))
+                .font(.schema(11, weight: .medium))
                 .foregroundStyle(SchemaTheme.inkMuted)
                 .fixedSize()
                 .accessibilityHidden(true)

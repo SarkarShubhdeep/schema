@@ -68,7 +68,7 @@ struct SelectionToolbar: View {
     var body: some View {
         HStack(spacing: 4) {
             Text("\(count) selected")
-                .font(.spaceGrotesk(14, weight: .medium, relativeTo: .body).monospacedDigit())
+                .font(.schema(14, weight: .medium).monospacedDigit())
                 .fixedSize()
                 .padding(.trailing, 8)
 
@@ -105,9 +105,9 @@ struct SelectionToolbar: View {
             Button(action: onComplete) {
                 HStack(spacing: 8) {
                     Text(isAllCompleted ? "Reopen" : "Complete")
-                        .font(.satoshi(14, weight: .bold, relativeTo: .callout))
+                        .font(.schema(14, weight: .semibold))
                     Text("⇧↩")
-                        .font(.spaceGrotesk(11, weight: .medium, relativeTo: .caption2))
+                        .font(.schema(11, weight: .medium))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 3)
                         .overlay(

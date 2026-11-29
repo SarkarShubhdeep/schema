@@ -73,7 +73,7 @@ struct SchemaMenuPicker<Value: Hashable>: View {
                 Text(current).lineLimit(1)
                 Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold))
             }
-            .font(.satoshi(13, weight: .medium, relativeTo: .callout))
+            .font(.schema(13, weight: .medium))
             .foregroundStyle(SchemaTheme.ink)
             .padding(.horizontal, 12)
             .frame(height: 28)

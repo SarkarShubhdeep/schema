@@ -69,8 +69,8 @@ struct SettingsPage: View {
                 .font(.schemaControl)
                 .foregroundStyle(SchemaTheme.inkMuted)
             Text(query.isEmpty ? workspace.settingsSection.title : "Results for “\(query)”")
-                .font(.spaceGrotesk(40, weight: .semibold, relativeTo: .largeTitle))
-                .tracking(-1.2)
+                .font(.schema(30, weight: .bold))
+                .tracking(-0.3)
                 .foregroundStyle(SchemaTheme.ink)
                 .lineLimit(2)
                 .accessibilityAddTraits(.isHeader)
@@ -103,7 +103,7 @@ struct SettingsPage: View {
                 ForEach(Array(group.entries.enumerated()), id: \.element.id) { index, entry in
                     HStack(spacing: 16) {
                         Text(entry.action)
-                            .font(.satoshi(14, weight: .medium, relativeTo: .body))
+                            .font(.schema(14, weight: .medium))
                             .foregroundStyle(SchemaTheme.ink)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         HStack(spacing: 4) {
@@ -157,11 +157,11 @@ struct SettingsPage: View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title(entry))
-                    .font(.satoshi(15, weight: .medium, relativeTo: .body))
+                    .font(.schema(15, weight: .medium))
                     .foregroundStyle(SchemaTheme.ink)
                 if !entry.detail.isEmpty {
                     Text(entry.detail)
-                        .font(.satoshi(13, relativeTo: .callout))
+                        .font(.schema(13))
                         .foregroundStyle(SchemaTheme.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -330,7 +330,7 @@ struct SettingsSegmented<Value: Hashable>: View {
 struct SettingsPillButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.satoshi(12, weight: .medium, relativeTo: .caption))
+            .font(.schema(12, weight: .medium))
             .foregroundStyle(SchemaTheme.ink)
             .padding(.horizontal, 12)
             .frame(height: 28)

@@ -114,7 +114,7 @@ struct TaskRowView: View {
 
             if let description = task.displayDescription {
                 Text(description)
-                    .font(.satoshi(12))
+                    .font(.schema(12))
                     .foregroundStyle(SchemaTheme.inkMuted)
                     .lineLimit(2)
             }
@@ -173,7 +173,7 @@ struct TaskRowView: View {
             if let reminderTime = task.reminderTime {
                 Button(action: openReminderPicker) {
                     Text(ReminderFormatting.displayString(for: reminderTime))
-                        .font(.spaceGrotesk(12, weight: .medium).monospacedDigit())
+                        .font(.schema(12).monospacedDigit())
                         .foregroundStyle(SchemaTheme.inkMuted)
                 }
                 .buttonStyle(.plain)
@@ -210,7 +210,7 @@ struct TaskRowView: View {
     private var reminderPickerContent: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Reminder")
-                .font(.spaceGrotesk(15, weight: .semibold))
+                .font(.schema(13, weight: .semibold))
 
             DatePicker(
                 "Reminder Time",

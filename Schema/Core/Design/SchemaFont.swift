@@ -2,68 +2,45 @@
 //  SchemaFont.swift
 //  Schema
 //
-//  Type styles from the Schema design system
-//  (https://claude.ai/artifact/5fDFJNPDcbr1nWJwyGSG9L).
-//  Space Grotesk: titles, numbers, times, counts, badges, labels.
-//  Satoshi: task titles, body text, buttons and menus.
+//  Type styles. All text is SF Pro, the system font (#147): Apple tunes it
+//  for each size, so it stays readable from 11pt labels to page titles and
+//  matches the rest of macOS. Schema's character comes from its colors,
+//  shapes and layout, not its typeface.
 //
 
-import CoreText
-import Foundation
 import SwiftUI
 
-enum SchemaFont {
-    static let displayFamily = "Space Grotesk"
-    static let textFamily = "Satoshi"
-
-    /// Registers the bundled font files for this process. Call once at launch.
-    static func registerBundledFonts() {
-        let urls = ["ttf", "otf"].flatMap { ext in
-            (Bundle.main.urls(forResourcesWithExtension: ext, subdirectory: nil) ?? [])
-                + (Bundle.main.urls(forResourcesWithExtension: ext, subdirectory: "Fonts") ?? [])
-        }
-        for url in Set(urls) {
-            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
-        }
-    }
-}
-
 extension Font {
-    /// Space Grotesk at a custom size. Scales with Dynamic Type relative to `style`.
-    static func spaceGrotesk(_ size: CGFloat, weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
-        .custom(SchemaFont.displayFamily, size: size, relativeTo: style).weight(weight)
+    /// SF Pro at a size from Schema's scale.
+    static func schema(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        .system(size: size, weight: weight)
     }
 
-    /// Satoshi at a custom size. Scales with Dynamic Type relative to `style`.
-    static func satoshi(_ size: CGFloat, weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
-        .custom(SchemaFont.textFamily, size: size, relativeTo: style).weight(weight)
-    }
-
-    // MARK: Design system styles, Space Grotesk
+    // MARK: Titles and numbers
 
     /// Once per screen: the dashboard date or the open page's title.
-    static let schemaDisplay = spaceGrotesk(32, weight: .semibold, relativeTo: .largeTitle)
+    static let schemaDisplay = schema(28, weight: .bold)
     /// Panel and section headings.
-    static let schemaTitle = spaceGrotesk(18, weight: .semibold, relativeTo: .headline)
+    static let schemaTitle = schema(15, weight: .semibold)
     /// Timers and countdowns.
-    static let schemaCountdown = spaceGrotesk(56, weight: .medium, relativeTo: .largeTitle).monospacedDigit()
+    static let schemaCountdown = schema(56, weight: .medium).monospacedDigit()
     /// Stat tile figures.
-    static let schemaNumeral = spaceGrotesk(28, weight: .medium, relativeTo: .title).monospacedDigit()
+    static let schemaNumeral = schema(26, weight: .semibold).monospacedDigit()
     /// Times, dates and counts beside rows, and keyboard keys.
-    static let schemaMeta = spaceGrotesk(12, weight: .medium, relativeTo: .caption).monospacedDigit()
+    static let schemaMeta = schema(12).monospacedDigit()
     /// Count badges and status chips.
-    static let schemaBadge = spaceGrotesk(11, weight: .semibold, relativeTo: .caption2).monospacedDigit()
+    static let schemaBadge = schema(11, weight: .semibold).monospacedDigit()
     /// Uppercase section labels; pair with `.textCase(.uppercase)` and `.tracking(0.9)`.
-    static let schemaLabel = spaceGrotesk(11, weight: .semibold, relativeTo: .caption2)
+    static let schemaLabel = schema(11, weight: .semibold)
 
-    // MARK: Design system styles, Satoshi
+    // MARK: Text
 
     /// Task titles in rows.
-    static let schemaTask = satoshi(15, weight: .medium, relativeTo: .body)
+    static let schemaTask = schema(14)
     /// Descriptions, notes, settings copy.
-    static let schemaBody = satoshi(14, weight: .regular, relativeTo: .body)
+    static let schemaBody = schema(13)
     /// Buttons, sidebar items, menus.
-    static let schemaControl = satoshi(13, weight: .medium, relativeTo: .callout)
+    static let schemaControl = schema(13)
     /// Helper text.
-    static let schemaCaption = satoshi(12, weight: .regular, relativeTo: .caption)
+    static let schemaCaption = schema(12)
 }

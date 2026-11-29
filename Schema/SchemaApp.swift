@@ -18,7 +18,6 @@ struct SchemaApp: App {
             MigrationSelfTest.runAndExit()
         }
         #endif
-        SchemaFont.registerBundledFonts()
 #if os(macOS)
         NotificationHandler.shared.configure()
 #endif

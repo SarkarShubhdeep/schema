@@ -67,7 +67,7 @@ struct CommandBar: View {
                 .foregroundStyle(SchemaTheme.inkMuted)
             TextField("Search pages, tasks and lines, or type > for commands", text: $query)
                 .textFieldStyle(.plain)
-                .font(.satoshi(17, relativeTo: .title3))
+                .font(.schema(17))
                 .foregroundStyle(SchemaTheme.ink)
                 .focused($isFieldFocused)
                 .onSubmit { open(results, at: selection) }
@@ -206,7 +206,7 @@ struct KeyHint: View {
 
     var body: some View {
         Text(keys)
-            .font(.spaceGrotesk(11, weight: .medium, relativeTo: .caption2))
+            .font(.schema(11, weight: .medium))
             .foregroundStyle(SchemaTheme.inkMuted)
             .padding(.horizontal, 6)
             .frame(minWidth: 20, minHeight: 20)

@@ -22,7 +22,7 @@ struct QuickNoteView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Label("Quick note", systemImage: "pencil")
-                    .font(.satoshi(13, weight: .bold, relativeTo: .callout))
+                    .font(.schema(13, weight: .semibold))
                     .foregroundStyle(SchemaTheme.ink)
                 Spacer(minLength: 8)
                 SchemaMenuButton("Scratchpad the note goes to") {
@@ -42,7 +42,7 @@ struct QuickNoteView: View {
                         Image(systemName: "chevron.down")
                             .font(.system(size: 8, weight: .bold))
                     }
-                    .font(.satoshi(12, weight: .medium, relativeTo: .caption))
+                    .font(.schema(12, weight: .medium))
                     .foregroundStyle(SchemaTheme.ink)
                     .padding(.horizontal, 12)
                     .frame(height: 28)
@@ -80,7 +80,7 @@ struct QuickNoteView: View {
 
             HStack(spacing: 8) {
                 Text("Return saves · ⇧Return new line · ⌘Return saves as a task · Esc closes")
-                    .font(.satoshi(12, relativeTo: .caption))
+                    .font(.schema(12))
                     .foregroundStyle(SchemaTheme.inkMuted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)

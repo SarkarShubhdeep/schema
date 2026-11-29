@@ -43,17 +43,17 @@ struct NewPageDialog: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 14) {
                 Text("New page")
-                    .font(.spaceGrotesk(22, weight: .semibold, relativeTo: .title2))
+                    .font(.schema(22, weight: .semibold))
                     .foregroundStyle(SchemaTheme.ink)
                     .accessibilityAddTraits(.isHeader)
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Name")
-                        .font(.satoshi(13, weight: .medium, relativeTo: .callout))
+                        .font(.schema(13, weight: .medium))
                         .foregroundStyle(SchemaTheme.ink)
                     TextField("", text: $title, prompt: Text(kind == .scratchpad ? "Side project ideas" : "Side project"))
                         .textFieldStyle(.plain)
-                        .font(.satoshi(16, relativeTo: .body))
+                        .font(.schema(16))
                         .padding(.horizontal, 14)
                         .frame(height: 40)
                         .background(
@@ -70,7 +70,7 @@ struct NewPageDialog: View {
                 }
 
                 Text("Page type")
-                    .font(.satoshi(13, weight: .medium, relativeTo: .callout))
+                    .font(.schema(13, weight: .medium))
                     .foregroundStyle(SchemaTheme.ink)
             }
             .padding(.horizontal, 24)
@@ -142,7 +142,7 @@ struct NewPageDialog: View {
     private var footer: some View {
         HStack(spacing: 8) {
             Text("Adds to Pages in the sidebar")
-                .font(.satoshi(13, relativeTo: .callout))
+                .font(.schema(13))
                 .foregroundStyle(SchemaTheme.inkMuted)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -199,12 +199,12 @@ private struct PageTypeCard<Preview: View>: View {
                 HStack(spacing: 8) {
                     RadioDot(isOn: isSelected)
                     Text(name)
-                        .font(.satoshi(15, weight: .bold, relativeTo: .body))
+                        .font(.schema(15, weight: .semibold))
                         .foregroundStyle(SchemaTheme.ink)
                 }
 
                 Text(summary)
-                    .font(.satoshi(13, relativeTo: .callout))
+                    .font(.schema(13))
                     .foregroundStyle(SchemaTheme.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -234,16 +234,16 @@ private struct LaterTypesCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Table · Board · Calendar")
-                .font(.satoshi(12, relativeTo: .caption))
+                .font(.schema(12))
                 .frame(maxWidth: .infinity, minHeight: 104, maxHeight: 104)
                 .overlay(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .strokeBorder(SchemaTheme.line, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
                 )
             Text("More page types later")
-                .font(.satoshi(15, weight: .bold, relativeTo: .body))
+                .font(.schema(15, weight: .semibold))
             Text("Each type keeps a fixed structure, so pages stay quick to scan.")
-                .font(.satoshi(13, relativeTo: .callout))
+                .font(.schema(13))
                 .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(SchemaTheme.inkMuted)

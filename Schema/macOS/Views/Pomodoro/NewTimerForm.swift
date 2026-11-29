@@ -121,7 +121,7 @@ struct NewTimerForm: View {
                 } label: {
                     HStack(spacing: 8) {
                         Text("Start")
-                        Text("↩").font(.spaceGrotesk(11, weight: .medium, relativeTo: .caption2)).opacity(0.7)
+                        Text("↩").font(.schema(11, weight: .medium)).opacity(0.7)
                     }
                 }
                 .buttonStyle(.schema(.primary))

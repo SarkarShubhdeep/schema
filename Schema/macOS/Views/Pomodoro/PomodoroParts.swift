@@ -58,7 +58,7 @@ struct PomodoroChoiceStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.satoshi(12, weight: .medium, relativeTo: .caption))
+            .font(.schema(12, weight: .medium))
             .lineLimit(1)
             .fixedSize()
             .foregroundStyle(isOn || isHovered ? SchemaTheme.ink : SchemaTheme.inkMuted)

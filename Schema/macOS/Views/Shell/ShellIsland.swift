@@ -55,7 +55,7 @@ struct HeaderIsland<Leading: View, Trailing: View>: View {
             }
             .fixedSize()
         }
-        .font(.satoshi(14, weight: .medium, relativeTo: .callout))
+        .font(.schema(14, weight: .medium))
         .foregroundStyle(SchemaTheme.inkMuted)
         .frame(height: ShellMetrics.control)
         .shellIsland()

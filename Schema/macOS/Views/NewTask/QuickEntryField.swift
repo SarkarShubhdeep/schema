@@ -33,7 +33,7 @@ struct QuickEntryField: NSViewRepresentable {
     /// Returns true when the command was used.
     var onCommand: (QuickEntryCommand) -> Bool
 
-    static let font = NSFont.schemaText(15, weight: .medium)
+    static let font = NSFont.schema(14)
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 

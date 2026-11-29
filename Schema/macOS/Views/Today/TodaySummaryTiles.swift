@@ -26,7 +26,7 @@ struct TodaySummaryTiles: View {
                 Text("\(stats.doneToday)")
                     .font(.schemaNumeral)
                 Text(" / \(stats.totalToday)")
-                    .font(.spaceGrotesk(15, weight: .regular, relativeTo: .body).monospacedDigit())
+                    .font(.schema(15, weight: .regular).monospacedDigit())
                     .foregroundStyle(SchemaTheme.inkMuted)
             }
             SchemaProgressBar(

@@ -1,4 +1,4 @@
-// Replacements as you type (#99). Satoshi has no arrow ligatures, so the
+// Replacements as you type (#99). The text font has no arrow ligatures, so the
 // characters themselves are replaced: -> →, <- ←, <-> ↔, => ⇒, <=> ⇔,
 // != ≠, >= ≥, <= ≤, ... …, -- —, +/- ±, (c) ©, (tm) ™, and curly quotes.
 // Built on TipTap's Typography extension; never inside code.
