@@ -41,7 +41,7 @@ struct SnippetsSettings: View {
             VStack(spacing: 0) {
                 if snippets.isEmpty {
                     Text("Type a trigger anywhere you write and it turns into its text. Start triggers with ; so they don't fire inside words, like ;email.")
-                        .font(.satoshi(13, relativeTo: .callout))
+                        .font(.schema(13))
                         .foregroundStyle(SchemaTheme.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -80,7 +80,7 @@ struct SnippetsSettings: View {
     private func row(_ snippet: Snippet) -> some View {
         HStack(spacing: 12) {
             Text(snippet.trigger)
-                .font(.spaceGrotesk(12, weight: .semibold, relativeTo: .caption))
+                .font(.schema(12, weight: .semibold))
                 .foregroundStyle(SchemaTheme.ink)
                 .lineLimit(1)
                 .padding(.horizontal, 8)
@@ -88,7 +88,7 @@ struct SnippetsSettings: View {
                 .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(SchemaTheme.canvas))
                 .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(SchemaTheme.line, lineWidth: 1))
             Text(snippet.preview)
-                .font(.satoshi(13, relativeTo: .callout))
+                .font(.schema(13))
                 .foregroundStyle(SchemaTheme.inkMuted)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -180,7 +180,7 @@ private struct SnippetSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(draft.isNew ? "New snippet" : "Edit snippet")
-                .font(.spaceGrotesk(20, weight: .semibold, relativeTo: .title2))
+                .font(.schema(20, weight: .semibold))
                 .foregroundStyle(SchemaTheme.ink)
 
             VStack(alignment: .leading, spacing: 6) {
@@ -189,7 +189,7 @@ private struct SnippetSheet: View {
                     .foregroundStyle(SchemaTheme.ink)
                 TextField("Trigger", text: $draft.trigger, prompt: Text(";email"))
                     .textFieldStyle(.plain)
-                    .font(.spaceGrotesk(14, weight: .medium, relativeTo: .body))
+                    .font(.schema(14, weight: .medium))
                     .padding(.horizontal, 14)
                     .frame(height: 38)
                     .background(Capsule(style: .continuous).fill(SchemaTheme.canvas))
@@ -206,7 +206,7 @@ private struct SnippetSheet: View {
                     .font(.schemaControl)
                     .foregroundStyle(SchemaTheme.ink)
                 TextEditor(text: $draft.text)
-                    .font(.satoshi(14, relativeTo: .body))
+                    .font(.schema(14))
                     .scrollContentBackground(.hidden)
                     .padding(8)
                     .frame(minHeight: 120)
@@ -271,7 +271,7 @@ private struct SnippetSheet: View {
 private struct SnippetTokenButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.spaceGrotesk(12, weight: .medium, relativeTo: .caption))
+            .font(.schema(12, weight: .medium))
             .foregroundStyle(SchemaTheme.ink)
             .padding(.horizontal, 8)
             .frame(height: 24)
@@ -286,7 +286,7 @@ private struct SnippetPrimaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.satoshi(13, weight: .semibold, relativeTo: .callout))
+            .font(.schema(13, weight: .semibold))
             .foregroundStyle(SchemaTheme.onAccent)
             .padding(.horizontal, 16)
             .frame(height: 34)

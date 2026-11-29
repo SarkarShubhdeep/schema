@@ -36,7 +36,7 @@ struct PageHeader: View {
     /// Set by Rename in a menu; focuses the title with its text selected.
     @State private var titleFocus: BlockFocusRequest?
 
-    private static let titleFont = Font.spaceGrotesk(44, weight: .semibold, relativeTo: .largeTitle)
+    private static let titleFont = Font.schema(30, weight: .bold)
 
     var body: some View {
         titleBlock
@@ -55,7 +55,7 @@ struct PageHeader: View {
                 titleView
 
                 Text("\(model.openCount) open")
-                    .font(.spaceGrotesk(14, weight: .medium, relativeTo: .body))
+                    .font(.schema(13))
                     .foregroundStyle(SchemaTheme.ink)
             }
 
@@ -79,7 +79,7 @@ struct PageHeader: View {
         } else {
             Text(model.title)
                 .font(Self.titleFont)
-                .tracking(-1.2)
+                .tracking(-0.3)
                 .foregroundStyle(SchemaTheme.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -95,10 +95,10 @@ struct PageHeader: View {
             VStack(alignment: .trailing, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     Text("\(model.doneCount)")
-                        .font(.spaceGrotesk(28, weight: .medium, relativeTo: .title).monospacedDigit())
+                        .font(.schema(26, weight: .semibold).monospacedDigit())
                         .foregroundStyle(SchemaTheme.ink)
                     Text(" / \(total) done")
-                        .font(.spaceGrotesk(15, weight: .medium, relativeTo: .body).monospacedDigit())
+                        .font(.schema(13).monospacedDigit())
                         .foregroundStyle(SchemaTheme.inkMuted)
                 }
                 .fixedSize()

@@ -71,7 +71,7 @@ struct OverviewPanel: View {
                     .lineLimit(1)
                     .fixedSize()
                 Text(DayLabel.title(for: reminder.date))
-                    .font(.spaceGrotesk(12, weight: .regular, relativeTo: .caption))
+                    .font(.schema(12, weight: .regular))
                     .foregroundStyle(SchemaTheme.inkMuted)
                     .lineLimit(1)
             }
@@ -99,7 +99,7 @@ struct OverviewPanel: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(title)
-                    .font(.spaceGrotesk(15, weight: .semibold, relativeTo: .headline))
+                    .font(.schema(13, weight: .semibold))
                     .foregroundStyle(SchemaTheme.ink)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
@@ -128,14 +128,14 @@ private struct WeekChart: View {
             ForEach(days) { day in
                 VStack(spacing: 6) {
                     Text(day.isFuture ? " " : "\(day.count)")
-                        .font(.spaceGrotesk(11, weight: .medium, relativeTo: .caption2).monospacedDigit())
+                        .font(.schema(11, weight: .medium).monospacedDigit())
                         .foregroundStyle(SchemaTheme.inkMuted)
                     RoundedRectangle(cornerRadius: 4, style: .continuous)
                         .fill(barColor(day))
                         .frame(maxWidth: 22)
                         .frame(height: barHeight(day, peak: peak))
                     Text(day.letter)
-                        .font(.spaceGrotesk(11, weight: day.isToday ? .semibold : .medium, relativeTo: .caption2))
+                        .font(.schema(11, weight: day.isToday ? .semibold : .medium))
                         .foregroundStyle(day.isToday ? SchemaTheme.ink : SchemaTheme.inkMuted)
                 }
                 .frame(maxWidth: .infinity)

@@ -4,6 +4,10 @@ All notable changes to Schema are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- All text is now SF Pro, the system font (#147), in place of Space Grotesk and Satoshi. Sizes are calmer: shorter page titles, 13pt section headings, 14pt task titles, 13pt notes with roomier lines, and times and counts with equal-width digits.
+
 ## [0.5.9] — 2026-11-28
 
 ### Added

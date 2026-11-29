@@ -33,12 +33,14 @@ struct TaskRowView: View {
     private enum Metrics {
         static let reminderColumnWidth: CGFloat = 148
         static let reminderRowHeight: CGFloat = 16
-        static let checkboxTopInset: CGFloat = 0
         static let rowSpacing: CGFloat = 12
+        /// Half the cap height of a 14pt title: from its baseline up to the
+        /// middle of its first line.
+        static let firstLineMiddle: CGFloat = 5
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: Metrics.rowSpacing) {
+        HStack(alignment: .taskFirstLine, spacing: Metrics.rowSpacing) {
             SchemaCheckbox(
                 isChecked: task.isCompleted,
                 isBlocked: isSequenceBlocked,
@@ -46,15 +48,20 @@ struct TaskRowView: View {
                 hitPadding: 3,
                 action: handleToggle
             )
-            .padding(.top, Metrics.checkboxTopInset)
+            // The ring's middle lines up with the middle of the title's
+            // first line, with or without a description (#147).
+            .alignmentGuide(.taskFirstLine) { $0[VerticalAlignment.center] }
             .zIndex(1)
 
             titleColumn
+                .alignmentGuide(.taskFirstLine) { $0[.firstTextBaseline] - Metrics.firstLineMiddle }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .rowClickHandling(onSingleClick: onSelect, onDoubleClick: onOpenDetail)
 
             trailingMetadata
+                // Same baseline as the title.
+                .alignmentGuide(.taskFirstLine) { $0[.firstTextBaseline] - Metrics.firstLineMiddle }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
@@ -114,7 +121,7 @@ struct TaskRowView: View {
 
             if let description = task.displayDescription {
                 Text(description)
-                    .font(.satoshi(12))
+                    .font(.schema(12))
                     .foregroundStyle(SchemaTheme.inkMuted)
                     .lineLimit(2)
             }
@@ -173,7 +180,7 @@ struct TaskRowView: View {
             if let reminderTime = task.reminderTime {
                 Button(action: openReminderPicker) {
                     Text(ReminderFormatting.displayString(for: reminderTime))
-                        .font(.spaceGrotesk(12, weight: .medium).monospacedDigit())
+                        .font(.schema(12).monospacedDigit())
                         .foregroundStyle(SchemaTheme.inkMuted)
                 }
                 .buttonStyle(.plain)
@@ -210,7 +217,7 @@ struct TaskRowView: View {
     private var reminderPickerContent: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Reminder")
-                .font(.spaceGrotesk(15, weight: .semibold))
+                .font(.schema(13, weight: .semibold))
 
             DatePicker(
                 "Reminder Time",
@@ -272,4 +279,13 @@ private extension View {
             .onTapGesture(count: 2, perform: onDoubleClick)
             .simultaneousGesture(TapGesture().onEnded(onSingleClick))
     }
+}
+
+private extension VerticalAlignment {
+    /// The middle of a task title's first line.
+    enum TaskFirstLine: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat { context[VerticalAlignment.center] }
+    }
+
+    static let taskFirstLine = VerticalAlignment(TaskFirstLine.self)
 }

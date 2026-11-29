@@ -124,7 +124,7 @@ struct ScratchpadPageView: View {
         VStack(alignment: .leading, spacing: 22) {
             VStack(alignment: .leading, spacing: 4) {
                 Label(editedLabel, systemImage: page.pageKind.systemImage)
-                    .font(.satoshi(13, weight: .medium, relativeTo: .callout))
+                    .font(.schema(13, weight: .medium))
                     .foregroundStyle(SchemaTheme.inkMuted)
                 if page.isTagPage {
                     // The # sits on the title's line; the name after it is what you edit.

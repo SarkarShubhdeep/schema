@@ -17,16 +17,16 @@ struct ModelContainerErrorView: View {
                 .foregroundStyle(SchemaTheme.inkMuted)
 
             Text("Schema couldn't open your data")
-                .font(.spaceGrotesk(20, weight: .semibold))
+                .font(.schema(20, weight: .semibold))
 
             Text(error.message)
-                .font(.satoshi(13))
+                .font(.schema(13))
                 .foregroundStyle(SchemaTheme.inkMuted)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 360)
 
             Text("Your tasks are stored locally. You can retry opening the store or reset it and start fresh.")
-                .font(.satoshi(12))
+                .font(.schema(12))
                 .foregroundStyle(SchemaTheme.inkMuted)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 360)

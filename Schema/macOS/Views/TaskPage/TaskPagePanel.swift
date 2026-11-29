@@ -126,14 +126,14 @@ struct TaskPagePanel: View {
                 }
             }
         }
-        .font(.satoshi(13, relativeTo: .callout))
+        .font(.schema(13))
     }
 
     private func card(title: String, trailing: String?, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(title)
-                    .font(.spaceGrotesk(15, weight: .semibold, relativeTo: .headline))
+                    .font(.schema(13, weight: .semibold))
                     .foregroundStyle(SchemaTheme.ink)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
@@ -279,7 +279,7 @@ private struct TaskPropertiesList: View {
                     .font(.system(size: 11, weight: .medium))
                     .frame(width: 14)
             }
-            .font(.satoshi(13, relativeTo: .callout))
+            .font(.schema(13))
             .foregroundStyle(SchemaTheme.inkMuted)
             .lineLimit(1)
             .frame(width: Metrics.labelWidth, alignment: .leading)
@@ -292,7 +292,7 @@ private struct TaskPropertiesList: View {
 
     private func valueText(_ text: String, isSet: Bool) -> some View {
         Text(text)
-            .font(.satoshi(13, relativeTo: .callout).monospacedDigit())
+            .font(.schema(13).monospacedDigit())
             .foregroundStyle(isSet ? SchemaTheme.ink : SchemaTheme.inkMuted)
             .lineLimit(1)
             .truncationMode(.tail)
@@ -306,7 +306,7 @@ private struct TaskPropertiesList: View {
             onSaveSchedule()
         } label: {
             Text(day.shortLabel)
-                .font(.spaceGrotesk(10, weight: .semibold))
+                .font(.schema(10, weight: .semibold))
                 .frame(width: 22, height: 22)
                 .foregroundStyle(isOn ? SchemaTheme.canvas : SchemaTheme.inkMuted)
                 .background(Circle().fill(isOn ? SchemaTheme.ink : .clear))

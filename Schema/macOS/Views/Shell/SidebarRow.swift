@@ -87,7 +87,7 @@ struct SidebarRow<Icon: View>: View {
             }
         case .keys(let keys):
             Text(keys)
-                .font(.spaceGrotesk(11, weight: .medium, relativeTo: .caption2))
+                .font(.schema(11, weight: .medium))
                 .padding(.horizontal, 6)
                 .frame(minWidth: 20, minHeight: 20)
                 .overlay(

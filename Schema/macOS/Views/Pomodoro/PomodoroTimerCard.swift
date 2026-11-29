@@ -55,7 +55,7 @@ struct PomodoroTimerCard: View {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(timer.name)
-                        .font(.satoshi(15, weight: .bold, relativeTo: .headline))
+                        .font(.schema(15, weight: .semibold))
                         .foregroundStyle(SchemaTheme.ink)
                         .lineLimit(1)
                     Text(plan)
@@ -69,7 +69,7 @@ struct PomodoroTimerCard: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 Text(PomodoroText.clock(remaining))
-                    .font(.spaceGrotesk(48, weight: .medium, relativeTo: .largeTitle).monospacedDigit())
+                    .font(.schema(48, weight: .medium).monospacedDigit())
                     .foregroundStyle(timer.isRunning ? SchemaTheme.ink : SchemaTheme.inkMuted)
                     .lineLimit(1)
                     .contentTransition(.numericText(countsDown: true))

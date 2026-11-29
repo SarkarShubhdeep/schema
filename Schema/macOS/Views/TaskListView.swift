@@ -187,7 +187,7 @@ struct TaskListView<Header: View, Pinned: View>: View {
     private func sectionHeader(_ group: TaskSectionGroup) -> some View {
         HStack(spacing: 8) {
             Text(group.title)
-                .font(.spaceGrotesk(15, weight: .semibold, relativeTo: .headline))
+                .font(.schema(13, weight: .semibold))
                 .foregroundStyle(SchemaTheme.ink)
                 .accessibilityAddTraits(.isHeader)
             SchemaBadge(count: group.tasks.count)
@@ -237,7 +237,7 @@ struct TaskListView<Header: View, Pinned: View>: View {
         } label: {
             HStack(spacing: 8) {
                 Text("Completed")
-                    .font(.spaceGrotesk(15, weight: .semibold, relativeTo: .headline))
+                    .font(.schema(13, weight: .semibold))
                     .foregroundStyle(SchemaTheme.inkMuted)
                 SchemaBadge(count: completedTasks.count)
                 Image(systemName: showCompleted ? "chevron.down" : "chevron.right")

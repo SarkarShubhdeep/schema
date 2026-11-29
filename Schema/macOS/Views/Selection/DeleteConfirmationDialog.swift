@@ -35,7 +35,7 @@ struct DeleteConfirmationDialog: View {
     private var card: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title)
-                .font(.spaceGrotesk(20, weight: .semibold, relativeTo: .title3))
+                .font(.schema(20, weight: .semibold))
                 .foregroundStyle(SchemaTheme.ink)
                 .padding(.trailing, 40)
                 .accessibilityAddTraits(.isHeader)
@@ -127,7 +127,7 @@ private struct DestructiveButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.satoshi(14, weight: .bold, relativeTo: .callout))
+            .font(.schema(14, weight: .semibold))
             .foregroundStyle(SchemaTheme.canvas)
             .lineLimit(1)
             .fixedSize()

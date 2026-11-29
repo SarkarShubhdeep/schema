@@ -24,7 +24,7 @@ struct SchemaMenuItem: Identifiable {
     var kind: Kind
     /// A check on the left: the current choice, or a setting that is on.
     var isChecked = false
-    /// Shown on the right in Space Grotesk, e.g. "⌘R". Display only: the
+    /// Shown on the right, e.g. "⌘R". Display only: the
     /// shortcut itself is set up where the command lives.
     var shortcut: String?
     /// Red. Delete is always last, after a divider.

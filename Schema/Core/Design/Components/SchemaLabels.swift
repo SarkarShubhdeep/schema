@@ -83,7 +83,7 @@ struct SchemaKeyHint: View {
 
     var body: some View {
         Text(keys)
-            .font(.spaceGrotesk(11, weight: .medium, relativeTo: .caption2))
+            .font(.schema(11, weight: .medium))
             .foregroundStyle(SchemaTheme.inkMuted)
             .fixedSize()
             .padding(.horizontal, 6)
@@ -102,7 +102,7 @@ struct SchemaKeyHint: View {
 
 // MARK: - Section label
 
-/// Uppercase section heading in Space Grotesk ("LISTS", "COMPLETED").
+/// Uppercase section heading ("LISTS", "COMPLETED").
 struct SchemaSectionLabel: View {
     let text: String
 

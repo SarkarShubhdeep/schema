@@ -24,10 +24,10 @@ struct PageTitleField: View {
     @State private var draft = ""
 
     static let style = BlockTextStyle(
-        font: .schemaDisplay(44, weight: .semibold),
+        font: .schema(30, weight: .bold),
         color: NSColor(SchemaTheme.ink),
-        lineHeight: 52,
-        kern: -1.2
+        lineHeight: 36,
+        kern: -0.3
     )
 
     var body: some View {

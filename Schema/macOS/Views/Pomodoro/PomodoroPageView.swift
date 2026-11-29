@@ -86,7 +86,7 @@ struct PomodoroPageView: View {
                     .font(.schemaDisplay)
                     .foregroundStyle(SchemaTheme.ink)
                 Text(summary(today: today))
-                    .font(.satoshi(13, relativeTo: .callout))
+                    .font(.schema(13))
                     .foregroundStyle(SchemaTheme.inkMuted)
             }
         }
@@ -105,7 +105,7 @@ struct PomodoroPageView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "plus").font(.system(size: 11, weight: .bold))
                     Text("New timer")
-                    Text("⌘T").font(.spaceGrotesk(11, weight: .medium, relativeTo: .caption2)).opacity(0.7)
+                    Text("⌘T").font(.schema(11, weight: .medium)).opacity(0.7)
                 }
             }
             .buttonStyle(.schema(.primary))
@@ -145,7 +145,7 @@ struct PomodoroPageView: View {
         if timers.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 Text("No timers yet")
-                    .font(.satoshi(15, weight: .bold, relativeTo: .headline))
+                    .font(.schema(15, weight: .semibold))
                 Text("Start one with New timer (⌘T). Several can run at once, each with its own focus and break lengths.")
                     .font(.schemaControl)
                     .foregroundStyle(SchemaTheme.inkMuted)

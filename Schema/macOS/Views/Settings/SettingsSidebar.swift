@@ -41,8 +41,8 @@ struct SettingsSidebar: View {
             .help("Back to Schema  Esc")
 
             Text("Settings")
-                .font(.spaceGrotesk(19, weight: .bold, relativeTo: .title3))
-                .tracking(-0.4)
+                .font(.schema(17, weight: .bold))
+                .tracking(-0.2)
                 .foregroundStyle(SchemaTheme.ink)
                 .padding(.leading, 12)
                 .frame(height: SidebarMetrics.rowHeight)
@@ -95,7 +95,7 @@ struct SettingsSidebar: View {
                 .accessibilityLabel("Clear search")
             } else {
                 Text("⌘F")
-                    .font(.spaceGrotesk(11, weight: .medium, relativeTo: .caption2))
+                    .font(.schema(11, weight: .medium))
                     .foregroundStyle(SchemaTheme.inkMuted)
                     .padding(.horizontal, 6)
                     .frame(minHeight: 20)

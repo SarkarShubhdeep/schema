@@ -30,22 +30,9 @@ struct BlockFocusRequest: Equatable {
 }
 
 extension NSFont {
-    /// Satoshi, the text face.
-    static func schemaText(_ size: CGFloat, weight: NSFont.Weight = .regular) -> NSFont {
-        schemaFont(family: SchemaFont.textFamily, size: size, weight: weight)
-    }
-
-    /// Space Grotesk, the display face.
-    static func schemaDisplay(_ size: CGFloat, weight: NSFont.Weight = .regular) -> NSFont {
-        schemaFont(family: SchemaFont.displayFamily, size: size, weight: weight)
-    }
-
-    private static func schemaFont(family: String, size: CGFloat, weight: NSFont.Weight) -> NSFont {
-        let descriptor = NSFontDescriptor(fontAttributes: [
-            .family: family,
-            .traits: [NSFontDescriptor.TraitKey.weight: weight],
-        ])
-        return NSFont(descriptor: descriptor, size: size) ?? .systemFont(ofSize: size, weight: weight)
+    /// SF Pro, as `Font.schema` (#147).
+    static func schema(_ size: CGFloat, weight: NSFont.Weight = .regular) -> NSFont {
+        .systemFont(ofSize: size, weight: weight)
     }
 }
 

@@ -23,7 +23,7 @@ Schema is a keyboard-first task and notes app: to-do list pages, scratchpad page
 
 ## Design rules (from the user's feedback)
 - Neutral greys everywhere; yellow (`#f5c518`) only for one primary action per view. Never yellow checkboxes, progress or selection.
-- Space Grotesk for titles, numbers, times, counts, badges and labels; Satoshi for task titles, body text and controls.
+- SF Pro, the system font, for all text (#147); no Space Grotesk or Satoshi. Calm scale: page titles 26–30 bold, section headings 13 semibold, task titles 14, body 13, times and counts 11–12 with equal-width digits.
 - Shapes: things you press are fully rounded pills or circles; containers, cards and dialogs use 12–16px corners; small static labels use 6–8px.
 - Quiet states: a done task is a plain grey check with a struck-through title; selection is a soft grey background, never a hard outline.
 - Short values never wrap ("3:00 PM" stays on one line). Shorten the neighbouring text instead.
