@@ -21,6 +21,7 @@ struct PomodoroTimerCard: View {
     @State private var isRenaming = false
     @State private var newName = ""
     @State private var isConfirmingRemove = false
+    @State private var isEditingTime = false
 
     var body: some View {
         Group {
@@ -132,13 +133,14 @@ struct PomodoroTimerCard: View {
 
     private func nextLine(remaining: TimeInterval, now: Date, isWaiting: Bool) -> String {
         if isWaiting {
-            return timer.phase == .rest ? "Ready for a \(timer.breakMinutes) min break" : "Ready for the next session"
+            return timer.phase == .rest ? "Ready for a \(Int((PomodoroEngine.currentLength(timer) / 60).rounded())) min break" : "Ready for the next session"
         }
         guard timer.isRunning else { return "Paused" }
         let end = PomodoroText.time(now.addingTimeInterval(remaining))
         switch timer.phase {
         case .focus:
-            return timer.breakMinutes > 0 ? "Ends at \(end), then a \(timer.breakMinutes) min break" : "Ends at \(end), then the next session"
+            let breakMinutes = PomodoroEngine.nextBreakMinutes(timer)
+            return breakMinutes > 0 ? "Ends at \(end), then a \(breakMinutes) min break" : "Ends at \(end), then the next session"
         case .rest:
             return "Break ends at \(end), then focus"
         }
@@ -164,6 +166,15 @@ struct PomodoroTimerCard: View {
                 Button("Finish session") { runner.finishFocus(timer) }
                     .buttonStyle(.schema(.secondary, size: .small))
                     .help("End this session now and count the minutes so far")
+            }
+
+            if !timer.isRunning {
+                Button("Edit time") { isEditingTime = true }
+                    .buttonStyle(.schema(.secondary, size: .small))
+                    .help("Add or take away minutes from this \(timer.phase == .focus ? "session" : "break")")
+                    .popover(isPresented: $isEditingTime, arrowEdge: .top) {
+                        PomodoroTimeEditor(timer: timer) { isEditingTime = false }
+                    }
             }
 
             Spacer(minLength: 8)

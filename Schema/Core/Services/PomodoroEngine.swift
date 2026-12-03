@@ -26,8 +26,24 @@ enum PomodoroEngine {
     /// How late a phase end can be noticed and still count as "the app was there".
     static let lateTolerance: TimeInterval = 90
 
+    /// The shortest a phase can be made by taking time away (#153).
+    static let shortestPhase: TimeInterval = 60
+
+    /// A phase's set length, from the timer's minutes.
     static func length(of phase: PomodoroPhase, for timer: PomodoroTimer) -> TimeInterval {
         TimeInterval(phase == .focus ? timer.focusMinutes : timer.breakMinutes) * 60
+    }
+
+    /// The current phase's length, with any time added or taken away.
+    static func currentLength(_ timer: PomodoroTimer) -> TimeInterval {
+        max(0, length(of: timer.phase, for: timer) + timer.phaseExtraSeconds)
+    }
+
+    /// The next break's length in minutes, with any change already made to it.
+    static func nextBreakMinutes(_ timer: PomodoroTimer) -> Int {
+        guard timer.breakMinutes > 0 else { return 0 }
+        let seconds = length(of: .rest, for: timer) + (timer.phase == .focus ? timer.nextBreakExtraSeconds : 0)
+        return Int((seconds / 60).rounded())
     }
 
     /// Seconds left in the current phase.
@@ -38,14 +54,14 @@ enum PomodoroEngine {
 
     /// How far through the current phase, 0…1.
     static func progress(_ timer: PomodoroTimer, at now: Date) -> Double {
-        let total = length(of: timer.phase, for: timer)
+        let total = currentLength(timer)
         guard total > 0 else { return 0 }
         return min(1, max(0, 1 - remaining(timer, at: now) / total))
     }
 
     /// Paused at the very start of a phase: waiting to be started.
     static func isWaiting(_ timer: PomodoroTimer) -> Bool {
-        !timer.isRunning && timer.pausedRemaining >= length(of: timer.phase, for: timer) - 0.5
+        !timer.isRunning && timer.pausedRemaining >= currentLength(timer) - 0.5
     }
 
     /// A new focus phase, running from `now`.
@@ -65,11 +81,11 @@ enum PomodoroEngine {
             let runsOn = timer.startsPhasesAutomatically && wasThere
             switch timer.phase {
             case .focus:
-                let length = length(of: .focus, for: timer)
+                let length = currentLength(timer)
                 finished.append(FinishedFocus(
                     startedAt: timer.focusStartedAt ?? end.addingTimeInterval(-length),
                     endedAt: end,
-                    minutes: timer.focusMinutes
+                    minutes: Int((length / 60).rounded())
                 ))
                 enter(timer.breakMinutes > 0 ? .rest : .focus, for: timer, at: end, running: runsOn)
             case .rest:
@@ -88,7 +104,7 @@ enum PomodoroEngine {
     static func resume(_ timer: PomodoroTimer, at now: Date) {
         guard !timer.isRunning else { return }
         if timer.phase == .focus, timer.focusStartedAt == nil {
-            let elapsed = length(of: .focus, for: timer) - timer.pausedRemaining
+            let elapsed = currentLength(timer) - timer.pausedRemaining
             timer.focusStartedAt = now.addingTimeInterval(-max(0, elapsed))
         }
         timer.phaseEndsAt = now.addingTimeInterval(timer.pausedRemaining)
@@ -106,7 +122,7 @@ enum PomodoroEngine {
     @discardableResult
     static func finishFocus(_ timer: PomodoroTimer, at now: Date) -> FinishedFocus? {
         guard timer.phase == .focus else { return nil }
-        let spent = length(of: .focus, for: timer) - remaining(timer, at: now)
+        let spent = currentLength(timer) - remaining(timer, at: now)
         let minutes = Int((spent / 60).rounded())
         let started = timer.focusStartedAt ?? now.addingTimeInterval(-spent)
         enter(timer.breakMinutes > 0 ? .rest : .focus, for: timer, at: now, running: timer.startsPhasesAutomatically)
@@ -119,9 +135,32 @@ enum PomodoroEngine {
         enter(.focus, for: timer, at: now, running: true)
     }
 
+    /// Adds `minutes` to the current phase, or takes them away when
+    /// negative (#153). Only this phase changes; later ones keep their set
+    /// length. With `includingBreak`, the next break gets the same change.
+    /// A phase never drops below a minute left, nor a break below a minute.
+    static func changeTime(_ timer: PomodoroTimer, by minutes: Int, includingBreak: Bool, at now: Date) {
+        let left = remaining(timer, at: now)
+        let change = max(TimeInterval(minutes) * 60, min(0, shortestPhase - left))
+        timer.phaseExtraSeconds += change
+        if let end = timer.phaseEndsAt {
+            timer.phaseEndsAt = end.addingTimeInterval(change)
+        } else {
+            timer.pausedRemaining = left + change
+        }
+        if includingBreak, timer.phase == .focus, timer.breakMinutes > 0 {
+            let breakLength = length(of: .rest, for: timer)
+            let extra = timer.nextBreakExtraSeconds + TimeInterval(minutes) * 60
+            timer.nextBreakExtraSeconds = max(extra, shortestPhase - breakLength)
+        }
+    }
+
     private static func enter(_ phase: PomodoroPhase, for timer: PomodoroTimer, at start: Date, running: Bool) {
         timer.phase = phase
-        let length = length(of: phase, for: timer)
+        // A change made for the coming break applies now; any other change ends with its phase.
+        timer.phaseExtraSeconds = phase == .rest ? timer.nextBreakExtraSeconds : 0
+        timer.nextBreakExtraSeconds = 0
+        let length = currentLength(timer)
         if phase == .focus { timer.focusStartedAt = running ? start : nil }
         if running {
             timer.phaseEndsAt = start.addingTimeInterval(length)

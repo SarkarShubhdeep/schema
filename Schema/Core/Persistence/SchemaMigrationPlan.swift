@@ -447,8 +447,8 @@ enum SchemaMigrationV7: VersionedSchema {
     }
 }
 
-/// V8 adds Pomodoro timers and their finished focus sessions (#89). Pages
-/// and tasks are unchanged. Uses the live models.
+/// V8 frozen as it shipped (v0.5.5): adds Pomodoro timers and their
+/// finished focus sessions (#89). Pages and tasks are unchanged.
 enum SchemaMigrationV8: VersionedSchema {
     static var versionIdentifier: Schema.Version {
         Schema.Version(8, 0, 0)
@@ -457,10 +457,54 @@ enum SchemaMigrationV8: VersionedSchema {
     static var models: [any PersistentModel.Type] {
         [SchemaList.self, SchemaTask.self, SchemaBlock.self, PomodoroTimer.self, PomodoroSession.self]
     }
+
+    @Model
+    final class PomodoroTimer {
+        var id: UUID = UUID()
+        var name: String = ""
+        var focusMinutes: Int = 25
+        var breakMinutes: Int = 5
+        var startsPhasesAutomatically: Bool = true
+        var createdAt: Date = Date.now
+        var sortIndex: Double = 0
+        var linkedPageID: UUID?
+        var linkedTaskID: UUID?
+        var phaseRaw: String = "focus"
+        var phaseEndsAt: Date?
+        var pausedRemaining: Double = 0
+        var focusStartedAt: Date?
+
+        init() {}
+    }
+
+    @Model
+    final class PomodoroSession {
+        var id: UUID = UUID()
+        var timerID: UUID = UUID()
+        var timerName: String = ""
+        var startedAt: Date = Date.now
+        var endedAt: Date = Date.now
+        var minutes: Int = 25
+
+        init() {}
+    }
+}
+
+/// V9 lets a session's time be changed while it runs (#153): adds
+/// `PomodoroTimer.phaseExtraSeconds` and `nextBreakExtraSeconds`, both 0.
+/// Uses the live models.
+enum SchemaMigrationV9: VersionedSchema {
+    static var versionIdentifier: Schema.Version {
+        Schema.Version(9, 0, 0)
+    }
+
+    static var models: [any PersistentModel.Type] {
+        [SchemaList.self, SchemaTask.self, SchemaBlock.self, PomodoroTimer.self, PomodoroSession.self]
+    }
 }
 
 /// The schema the app opens its store with.
-typealias SchemaCurrentVersion = SchemaMigrationV8
+typealias SchemaCurrentVersion = SchemaMigrationV9
 
 enum SchemaAppMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
@@ -473,11 +517,12 @@ enum SchemaAppMigrationPlan: SchemaMigrationPlan {
             SchemaMigrationV6.self,
             SchemaMigrationV7.self,
             SchemaMigrationV8.self,
+            SchemaMigrationV9.self,
         ]
     }
 
     static var stages: [MigrationStage] {
-        [migrateV1toV2, migrateV2toV3, migrateV3toV4, migrateV4toV5, migrateV5toV6, migrateV6toV7, migrateV7toV8]
+        [migrateV1toV2, migrateV2toV3, migrateV3toV4, migrateV4toV5, migrateV5toV6, migrateV6toV7, migrateV7toV8, migrateV8toV9]
     }
 
     /// Adds the optional `completedAt`. Tasks already done keep it empty:
@@ -511,6 +556,12 @@ enum SchemaAppMigrationPlan: SchemaMigrationPlan {
     static let migrateV7toV8 = MigrationStage.lightweight(
         fromVersion: SchemaMigrationV7.self,
         toVersion: SchemaMigrationV8.self
+    )
+
+    /// Adds the two time-change fields to Pomodoro timers, both 0.
+    static let migrateV8toV9 = MigrationStage.lightweight(
+        fromVersion: SchemaMigrationV8.self,
+        toVersion: SchemaMigrationV9.self
     )
 
     static let migrateV1toV2 = MigrationStage.lightweight(

@@ -3,7 +3,8 @@
 //  SchemaTests
 //
 //  Pomodoro timers (#89): phases, pausing, skipping, finishing early,
-//  catching up after the app was closed, and the heat map's days.
+//  catching up after the app was closed, changing the time (#153), and
+//  the heat map's days.
 //
 
 import Foundation
@@ -100,6 +101,80 @@ struct PomodoroEngineTests {
         let timer = timer()
         #expect(PomodoroEngine.finishFocus(timer, at: t0.addingTimeInterval(20)) == nil)
         #expect(timer.phase == .rest)
+    }
+
+    // MARK: Changing the time (#153)
+
+    @Test func addingMinutesWhilePausedLengthensOnlyThisSession() {
+        let timer = timer(focus: 60, rest: 5)
+        PomodoroEngine.pause(timer, at: at(minutes: 50))
+        PomodoroEngine.changeTime(timer, by: 5, includingBreak: false, at: at(minutes: 52))
+        #expect(PomodoroEngine.remaining(timer, at: at(minutes: 52)) == 15 * 60)
+        #expect(PomodoroEngine.currentLength(timer) == 65 * 60)
+        // 50 of 65 minutes done.
+        #expect(abs(PomodoroEngine.progress(timer, at: at(minutes: 52)) - 50.0 / 65) < 0.0001)
+        #expect(!PomodoroEngine.isWaiting(timer))
+
+        PomodoroEngine.resume(timer, at: at(minutes: 52))
+        let finished = PomodoroEngine.advance(timer, to: at(minutes: 67.1))
+        #expect(finished.first?.minutes == 65)
+        // The break and the next session keep their set lengths.
+        #expect(timer.phase == .rest)
+        #expect(timer.phaseEndsAt == at(minutes: 72))
+        PomodoroEngine.advance(timer, to: at(minutes: 72.1))
+        #expect(timer.phaseEndsAt == at(minutes: 132))
+    }
+
+    @Test func takingMinutesAwayShortensTheSession() {
+        let timer = timer(focus: 60)
+        PomodoroEngine.pause(timer, at: at(minutes: 50))
+        PomodoroEngine.changeTime(timer, by: -4, includingBreak: false, at: at(minutes: 50))
+        #expect(PomodoroEngine.remaining(timer, at: at(minutes: 50)) == 6 * 60)
+        PomodoroEngine.resume(timer, at: at(minutes: 50))
+        #expect(PomodoroEngine.advance(timer, to: at(minutes: 56.1)).first?.minutes == 56)
+    }
+
+    @Test func takingAwayMoreThanIsLeftKeepsAMinute() {
+        let timer = timer(focus: 25)
+        PomodoroEngine.pause(timer, at: at(minutes: 20))
+        PomodoroEngine.changeTime(timer, by: -30, includingBreak: false, at: at(minutes: 20))
+        #expect(PomodoroEngine.remaining(timer, at: at(minutes: 20)) == 60)
+        #expect(PomodoroEngine.currentLength(timer) == 21 * 60)
+    }
+
+    @Test func changingARunningTimerMovesItsEnd() {
+        let timer = timer(focus: 25)
+        PomodoroEngine.changeTime(timer, by: 10, includingBreak: false, at: at(minutes: 5))
+        #expect(timer.phaseEndsAt == at(minutes: 35))
+    }
+
+    @Test func includingTheBreakChangesTheNextBreakOnce() {
+        let timer = timer(focus: 25, rest: 5)
+        PomodoroEngine.pause(timer, at: at(minutes: 10))
+        PomodoroEngine.changeTime(timer, by: 5, includingBreak: true, at: at(minutes: 10))
+        #expect(PomodoroEngine.nextBreakMinutes(timer) == 10)
+        PomodoroEngine.resume(timer, at: at(minutes: 10))
+        PomodoroEngine.advance(timer, to: at(minutes: 30.1))
+        #expect(timer.phase == .rest)
+        #expect(timer.phaseEndsAt == at(minutes: 40))
+        // The break after that is back to 5 minutes.
+        PomodoroEngine.advance(timer, to: at(minutes: 40.1))
+        PomodoroEngine.advance(timer, to: at(minutes: 65.1))
+        #expect(timer.phaseEndsAt == at(minutes: 70))
+    }
+
+    @Test func takingFromTheBreakKeepsAtLeastAMinute() {
+        let timer = timer(focus: 25, rest: 5)
+        PomodoroEngine.changeTime(timer, by: -10, includingBreak: true, at: at(minutes: 1))
+        #expect(PomodoroEngine.nextBreakMinutes(timer) == 1)
+    }
+
+    @Test func restartingDropsTheChanges() {
+        let timer = timer(focus: 25, rest: 5)
+        PomodoroEngine.changeTime(timer, by: 5, includingBreak: true, at: at(minutes: 1))
+        PomodoroEngine.restartFocus(timer, at: at(minutes: 2))
+        #expect(PomodoroEngine.currentLength(timer) == 25 * 60)
+        #expect(PomodoroEngine.nextBreakMinutes(timer) == 5)
     }
 
     @Test func runnerSavesSessionsWhenItTicks() throws {
