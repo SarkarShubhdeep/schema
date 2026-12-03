@@ -4,6 +4,10 @@ All notable changes to Schema are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Wrapping in scratchpad to-dos (#150). A second paragraph in a to-do, such as a pasted link, now sits under the first line instead of in a column beside it. A word too long for the line breaks with a hyphen, and a long link breaks where it runs out of room, instead of jumping to a line of its own.
+
 ## [0.5.10] — 2026-11-29
 
 ### Changed

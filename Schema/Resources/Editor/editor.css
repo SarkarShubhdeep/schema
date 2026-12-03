@@ -55,9 +55,15 @@ body { padding: 0 32px; }
   outline: none;
   caret-color: var(--ink);
   min-height: 24px;
-  word-wrap: break-word;
   white-space: pre-wrap;
+  /* A word too long for the line breaks with a hyphen instead of jumping
+     to a line of its own; a link breaks where it runs out of room, with no
+     hyphen, so it never reads as part of the address (#150). */
+  overflow-wrap: anywhere;
+  -webkit-hyphens: auto;
+  hyphens: auto;
 }
+.ProseMirror a { -webkit-hyphens: none; hyphens: none; }
 
 .ProseMirror > * + * { margin-top: 4px; }
 .ProseMirror p { margin: 0; }
@@ -135,10 +141,14 @@ body { padding: 0 32px; }
 
 /* To-dos and tasks (#80): "Make task in …" on the right of an open to-do
    while it is hovered or has the caret; "Task in …" on one made into a task. */
-.ProseMirror ul[data-type="taskList"] li > div { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 8px; }
-.ProseMirror ul[data-type="taskList"] li > div > p { flex: 1 1 0; min-width: 0; }
+/* Everything in a to-do stacks in one column; only the badge sits beside
+   its first line (#150). */
+.ProseMirror ul[data-type="taskList"] li > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: 8px; }
+.ProseMirror ul[data-type="taskList"] li > div > * { grid-column: 1; min-width: 0; }
 .ProseMirror ul[data-type="taskList"] li > div > ul,
-.ProseMirror ul[data-type="taskList"] li > div > ol { flex-basis: 100%; }
+.ProseMirror ul[data-type="taskList"] li > div > ol { grid-column: 1 / -1; }
+.ProseMirror ul[data-type="taskList"] li > div > .schema-make-task,
+.ProseMirror ul[data-type="taskList"] li > div > .schema-task-link { grid-column: 2; grid-row: 1; }
 .schema-make-task,
 .schema-task-link {
   flex: none;
