@@ -1,6 +1,6 @@
-// To-do lines and tasks (#80), as in v0.5 (#40). Hovering an open to-do,
-// or writing in it, shows "Make task in …" on the right for the default
-// page; right-clicking it offers every to-do page. A to-do made into a task
+// To-do lines and tasks (#80), as in v0.5 (#40). An open to-do becomes a
+// task from its right-click or handle menu ("Make task in …"); there is no
+// button on hover (#150), so to-dos keep the full width. A to-do made into a task
 // keeps the task's id and shows "Task in …", which opens the task. Ticking
 // either ticks both: the app does that when it saves.
 //
@@ -138,18 +138,10 @@ const itemPos = (view, widgetPos) => {
 
 const widgets = (editor, doc, selection) => {
   const decorations = []
-  // The innermost to-do with the caret shows its badge without hovering.
-  let current = null
-  const $head = selection.$head
-  for (let d = $head.depth; d > 0; d--) {
-    if ($head.node(d).type.name === 'taskItem') { current = $head.before(d); break }
-  }
-  const page = defaultPage()
   doc.descendants((node, pos) => {
     if (node.type.name !== 'taskItem') return true
     const state = taskState(node)
     const after = pos + 1 + (node.firstChild?.nodeSize || 0)
-    if (pos === current) decorations.push(Decoration.node(pos, pos + node.nodeSize, { class: 'is-current' }))
     if (state?.linked) {
       const label = `Task in ${state.page}`
       decorations.push(Decoration.widget(after, (view) => {
@@ -158,16 +150,6 @@ const widgets = (editor, doc, selection) => {
         el.addEventListener('click', () => openTask(state.id))
         return el
       }, { key: `link:${state.id}:${state.page}`, side: -1, stopEvent: () => true, ignoreSelection: true }))
-    } else if (state?.canMake && page) {
-      const label = `Make task in ${page.title}`
-      decorations.push(Decoration.widget(after, (view, getPos) => {
-        const el = button('schema-make-task', label, `Add this line as a task in ${page.title}. Right-click for other pages.`)
-        el.addEventListener('click', () => {
-          const at = itemPos(view, getPos())
-          if (at !== null) makeTask(editor, at, page)
-        })
-        return el
-      }, { key: `make:${page.id}:${page.title}`, side: -1, stopEvent: () => true, ignoreSelection: true }))
     }
     return true
   })
