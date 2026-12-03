@@ -116,8 +116,16 @@ final class PomodoroRunner {
         let wasWaiting = PomodoroEngine.isWaiting(timer)
         if let focus { timer.focusMinutes = max(1, focus) }
         if let rest { timer.breakMinutes = max(0, rest) }
-        if wasWaiting { timer.pausedRemaining = PomodoroEngine.length(of: timer.phase, for: timer) }
+        if wasWaiting { timer.pausedRemaining = PomodoroEngine.currentLength(timer) }
         changed(timer, at: .now)
+    }
+
+    /// Adds or takes away minutes from the session or break now on (#153).
+    func changeTime(_ timer: PomodoroTimer, by minutes: Int, includingBreak: Bool, now: Date = .now) {
+        guard minutes != 0 else { return }
+        record(PomodoroEngine.advance(timer, to: now), for: timer)
+        PomodoroEngine.changeTime(timer, by: minutes, includingBreak: includingBreak, at: now)
+        changed(timer, at: now)
     }
 
     func setAutomatic(_ timer: PomodoroTimer, _ automatic: Bool) {
@@ -190,8 +198,9 @@ final class PomodoroNotifications: PomodoroNotifying {
         switch timer.phase {
         case .focus:
             let body: String
-            if timer.breakMinutes > 0 {
-                body = automatic ? "Your \(timer.breakMinutes) min break has started." : "Start your \(timer.breakMinutes) min break when you're ready."
+            let breakMinutes = PomodoroEngine.nextBreakMinutes(timer)
+            if breakMinutes > 0 {
+                body = automatic ? "Your \(breakMinutes) min break has started." : "Start your \(breakMinutes) min break when you're ready."
             } else {
                 body = automatic ? "The next session has started." : "Start the next session when you're ready."
             }

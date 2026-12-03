@@ -4,6 +4,10 @@ All notable changes to Schema are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Pomodoro: Edit time on a paused timer adds minutes to the session or break now on, or takes them away. Progress, the end time and the saved session follow; a toggle gives the next break the same change (#153).
+
 ## [0.5.11] — 2026-12-03
 
 ### Fixed

@@ -2,7 +2,8 @@
 //  Pomodoro.swift
 //  Schema
 //
-//  Pomodoro timers and the focus sessions they finish (#89, schema V8).
+//  Pomodoro timers and the focus sessions they finish (#89, schema V8;
+//  time changes, #153, V9).
 //  A timer alternates focus and break. While it runs it stores when the
 //  current phase ends; while paused, how much of it is left. A session is
 //  saved each time a focus phase finishes, with the timer's name copied in,
@@ -39,6 +40,10 @@ final class PomodoroTimer {
     var pausedRemaining: Double = 0
     /// When the focus phase now running (or paused) began, for the session record.
     var focusStartedAt: Date?
+    /// Seconds added to (or, below 0, taken from) the current phase (#153).
+    var phaseExtraSeconds: Double = 0
+    /// Seconds the next break gets added or taken away when it starts (#153).
+    var nextBreakExtraSeconds: Double = 0
 
     init(name: String, focusMinutes: Int, breakMinutes: Int, startsPhasesAutomatically: Bool = true, sortIndex: Double = 0) {
         self.id = UUID()
