@@ -23,7 +23,10 @@ struct TipTapBridgeTests {
     private let page = FakePage()
     private let bridge = TipTapBridge()
 
-    init() { bridge.runner = page }
+    init() {
+        bridge.runner = page
+        bridge.positions = EditorPositionStore()
+    }
 
     @Test func holdsTheDocumentUntilTheEditorIsReady() {
         bridge.show(#"{"type":"doc"}"#, key: "A")
@@ -243,5 +246,57 @@ struct TipTapBridgeTests {
             bridge.receive(["type": "editCommand", "command": command])
         }
         #expect(commands == [.cut, .copy, .paste])
+    }
+
+    // MARK: Where you were (#164)
+
+    private func setContentPosition() -> [String: Any]? {
+        page.scripts.last(where: { $0.0.contains("setContent") })?.1["position"] as? [String: Any]
+    }
+
+    @Test func opensADocumentWhereItWasLeft() {
+        bridge.receive(["type": "ready"])
+        bridge.show("A", key: "page-a")
+        bridge.receive(["type": "position", "key": "page-a", "scrollY": 640, "anchor": 12, "head": 18, "focused": false])
+        bridge.show("B", key: "page-b")
+        #expect(setContentPosition() == nil)
+
+        bridge.show("A", key: "page-a")
+        let position = setContentPosition()
+        #expect(position?["scrollY"] as? Double == 640)
+        #expect(position?["anchor"] as? Int == 12)
+        #expect(position?["head"] as? Int == 18)
+        // It wasn't being typed in, so it doesn't take the keyboard.
+        #expect(!page.scripts.contains { $0.0.contains(".focus(") })
+    }
+
+    @Test func givesTheCaretBackWhenYouWereTyping() {
+        bridge.receive(["type": "ready"])
+        bridge.show("A", key: "page-a")
+        bridge.receive(["type": "position", "key": "page-a", "scrollY": 0, "anchor": 3, "head": 3, "focused": true])
+        bridge.show("B", key: "page-b")
+        bridge.show("A", key: "page-a")
+        let focus = page.scripts.last { $0.0.contains(".focus(") }
+        #expect(focus?.1["position"] as? String == "keep")
+    }
+
+    @Test func aFocusRequestWinsOverTheOldCaret() {
+        bridge.receive(["type": "ready"])
+        bridge.show("A", key: "page-a")
+        bridge.receive(["type": "position", "key": "page-a", "scrollY": 0, "anchor": 3, "head": 3, "focused": true])
+        bridge.show("B", key: "page-b")
+        // As the view does: the document, then the page's focus request.
+        bridge.show("A", key: "page-a")
+        bridge.focus(EditorFocusRequest(position: .start))
+        let last = page.scripts.last { $0.0.contains(".focus(") }
+        #expect(last?.1["position"] as? String == "start")
+    }
+
+    @Test func theSameDocumentUpdatedKeepsItsPlace() {
+        bridge.receive(["type": "ready"])
+        bridge.show("A", key: "page-a")
+        bridge.receive(["type": "position", "key": "page-a", "scrollY": 300, "anchor": 3, "head": 3, "focused": false])
+        bridge.show("A2", key: "page-a")
+        #expect(setContentPosition() == nil)
     }
 }

@@ -1,8 +1,9 @@
 // Schema's page editor: TipTap (ProseMirror) inside a WKWebView (#76).
 //
 // Bridge
-//   Swift → JS: window.schemaEditor.setContent(json, key), .focus(where), .getJSON(),
-//     .focus("find") opens Find in page (#160), for ⌘F,
+//   Swift → JS: window.schemaEditor.setContent(json, key, position), .focus(where), .getJSON(),
+//     position: where this document was left ({ scrollY, anchor, head }), or null (#164),
+//     .focus("find") opens Find in page (#160), for ⌘F; .focus("keep") keeps the selection,
 //     .setTaskContext({ pages, tasks }), .linkTask(ref, taskId) (see tasks.js),
 //     .setMentionContext({ pages, tasks }) (see mention.js),
 //     .setTypography(on): replacements as you type, from Settings (see typography.js),
@@ -23,6 +24,8 @@
 //     toTitle – ↑ on the first line, or Backspace in an empty first line (#159):
 //               the app moves the caret to the end of the title
 //     focus   – the editor gained or lost focus
+//     position – where you are in the document (debounced): key, scrollY,
+//                anchor, head and focused, so the app can bring you back (#164)
 //     copyMarkdown – Copy as Markdown on a block; carries the block as a document
 //     makeTask – make a task from a to-do (#80); carries ref, text and pageId.
 //                The app answers with linkTask(ref, taskId), or null if it could not.
@@ -39,7 +42,7 @@ import StarterKit from '@tiptap/starter-kit'
 import { TaskList, TaskItem } from '@tiptap/extension-list'
 import { Placeholder } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
-import { EditorState } from '@tiptap/pm/state'
+import { EditorState, TextSelection } from '@tiptap/pm/state'
 import { installHandle } from './handle.js'
 import { updateSlash, openTurnInto } from './slash.js'
 import { menuKeyDown, isMenuOpen, closeMenu } from './menu.js'
@@ -111,6 +114,40 @@ const sendChange = (e) => {
 // the app takes focus.
 const flushChange = (e) => {
   if (changeTimer !== null) postChange(e)
+}
+
+// Where you are, for coming back to this document later (#164).
+let positionTimer = null
+const postPosition = () => {
+  clearTimeout(positionTimer)
+  positionTimer = null
+  if (currentKey === null) return
+  const { anchor, head } = editor.state.selection
+  post({ type: 'position', key: currentKey, scrollY: window.scrollY, anchor, head, focused: editor.view.hasFocus() })
+}
+const sendPosition = () => {
+  clearTimeout(positionTimer)
+  positionTimer = setTimeout(postPosition, 300)
+}
+const flushPosition = () => {
+  if (positionTimer !== null) postPosition()
+}
+window.addEventListener('scroll', sendPosition, { passive: true })
+
+// Puts the selection and scroll back where `position` says, if it still fits.
+const restorePosition = (position) => {
+  if (!position) return
+  const size = editor.state.doc.content.size
+  const fits = (n) => Number.isInteger(n) && n >= 0 && n <= size
+  if (fits(position.anchor) && fits(position.head)) {
+    try {
+      const selection = TextSelection.create(editor.state.doc, position.anchor, position.head)
+      editor.view.dispatch(editor.state.tr.setSelection(selection).setMeta('addToHistory', false))
+    } catch (_) {
+      // The document changed under the old position: start at the top.
+    }
+  }
+  requestAnimationFrame(() => window.scrollTo(0, position.scrollY || 0))
 }
 
 const isMac = /Mac/.test(navigator.platform)
@@ -243,19 +280,25 @@ const editor = new Editor({
   onSelectionUpdate: ({ editor: e }) => {
     updateMention(e)
     updateSlash(e)
+    sendPosition()
   },
-  onFocus: () => post({ type: 'focus', focused: true }),
+  onFocus: () => {
+    post({ type: 'focus', focused: true })
+    sendPosition()
+  },
   onBlur: ({ editor: e }) => {
     restoreRevealed(e)
     flushChange(e)
     post({ type: 'focus', focused: false })
+    postPosition()
   },
 })
 
 window.schemaEditor = {
-  setContent(json, key) {
+  setContent(json, key, position) {
     const started = performance.now()
     flushChange(editor)
+    flushPosition()
     closeMenu()
     closeLinkField()
     closeFind(editor)
@@ -265,6 +308,8 @@ window.schemaEditor = {
       currentKey = key
       const doc = editor.schema.nodeFromJSON(json)
       editor.view.updateState(EditorState.create({ doc, plugins: editor.state.plugins }))
+      if (position) restorePosition(position)
+      else window.scrollTo(0, 0)
     } else {
       editor.commands.setContent(json, { emitUpdate: false })
     }
@@ -282,6 +327,7 @@ window.schemaEditor = {
   },
   focus(where) {
     if (where === 'find') openFind(editor)
+    else if (where === 'keep') editor.view.focus()
     else editor.commands.focus(where || 'end')
   },
   setTaskContext(context) {

@@ -45,6 +45,46 @@ struct EditorFocusRequest: Equatable, Sendable {
     var token = UUID()
 }
 
+/// Where you were in a document (#164): how far it was scrolled, the
+/// selection, and whether you were typing in it.
+struct EditorPosition: Equatable, Sendable {
+    var scrollY: Double
+    var anchor: Int
+    var head: Int
+    var isFocused: Bool
+
+    init(scrollY: Double, anchor: Int, head: Int, isFocused: Bool) {
+        self.scrollY = scrollY
+        self.anchor = anchor
+        self.head = head
+        self.isFocused = isFocused
+    }
+
+    init?(_ body: [String: Any]) {
+        guard let scrollY = (body["scrollY"] as? NSNumber)?.doubleValue,
+              let anchor = (body["anchor"] as? NSNumber)?.intValue,
+              let head = (body["head"] as? NSNumber)?.intValue else { return nil }
+        self.init(scrollY: scrollY, anchor: anchor, head: head, isFocused: (body["focused"] as? Bool) ?? false)
+    }
+
+    var dictionary: [String: Any] {
+        ["scrollY": scrollY, "anchor": anchor, "head": head, "focused": isFocused]
+    }
+}
+
+/// The last position in each page's and task's document, for this run of
+/// the app (#164). Editors come and go with their pages, so it lives here.
+@MainActor
+final class EditorPositionStore {
+    static let shared = EditorPositionStore()
+    private var positions: [String: EditorPosition] = [:]
+
+    subscript(key: String) -> EditorPosition? {
+        get { positions[key] }
+        set { positions[key] = newValue }
+    }
+}
+
 /// Go to line from a tag page (#102): put the caret on the block at `path`
 /// in the document `key` and scroll to it. A new token asks again.
 struct EditorRevealRequest: Equatable, Sendable {
@@ -91,6 +131,9 @@ final class TipTapBridge {
     var onSyncedRemoved: (([(holderID: UUID, blockID: String, kind: String)]) -> Void)?
     /// "Delete everywhere…" on a synced block (#113).
     var onDeleteSynced: ((_ holderID: UUID, _ blockID: String, _ kind: String, _ source: String) -> Void)?
+
+    /// Where each document was left, so it opens there again (#164).
+    var positions = EditorPositionStore.shared
 
     private(set) var isReady = false
     /// The document the editor shows now, as far as Swift knows.
@@ -187,6 +230,9 @@ final class TipTapBridge {
             onToTitle?()
         case "focus":
             onFocusChange?((body["focused"] as? Bool) ?? false)
+        case "position":
+            guard let key = body["key"] as? String, let position = EditorPosition(body) else { return }
+            positions[key] = position
         case "copyMarkdown":
             guard let json = Self.jsonText(body["json"]) else { return }
             onCopyMarkdown?(json)
@@ -247,10 +293,17 @@ final class TipTapBridge {
 
     private func flush() {
         guard isReady, let runner else { return }
+        var restoresFocus = false
         if let wantedJSON, let wantedKey, wantedJSON != shownJSON || wantedKey != shownKey {
+            // Another document opens where it was left (#164).
+            let position = wantedKey != shownKey ? positions[wantedKey] : nil
             shownJSON = wantedJSON
             shownKey = wantedKey
-            runner.run("window.schemaEditor.setContent(JSON.parse(json), key)", arguments: ["json": wantedJSON, "key": wantedKey])
+            runner.run(
+                "window.schemaEditor.setContent(JSON.parse(json), key, position)",
+                arguments: ["json": wantedJSON, "key": wantedKey, "position": position?.dictionary ?? NSNull()]
+            )
+            restoresFocus = position?.isFocused == true
         }
         for (method, json) in wantedContexts.sorted(by: { $0.key < $1.key }) where shownContexts[method] != json {
             shownContexts[method] = json
@@ -260,6 +313,9 @@ final class TipTapBridge {
             lastFocus = pendingFocus
             self.pendingFocus = nil
             runner.run("window.schemaEditor.focus(position)", arguments: ["position": pendingFocus.position.rawValue])
+        } else if restoresFocus {
+            // You were typing in it: the caret comes back where it was.
+            runner.run("window.schemaEditor.focus(position)", arguments: ["position": "keep"])
         }
         // Only once its document is the one on screen.
         if let pendingReveal, pendingReveal.key == shownKey {
