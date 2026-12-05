@@ -49,6 +49,7 @@ import { BlockIDs, SyncedBlock, setSyncedBlocks } from './synced.js'
 import { RevealMarkdown, restoreRevealed } from './reveal.js'
 import { SchemaTypography, setTypography } from './typography.js'
 import { Snippets, setSnippets } from './snippets.js'
+import { TabStaysInEditor } from './tabkeys.js'
 
 const post = (message) => {
   try {
@@ -74,6 +75,18 @@ const SchemaTaskItem = TaskItem.extend({
         parseHTML: (element) => element.getAttribute('data-task-id'),
         renderHTML: (attributes) => (attributes.taskId ? { 'data-task-id': attributes.taskId } : {}),
       },
+    }
+  },
+  // The checkbox is left out of the Tab order (#155). Set before the item is
+  // on the page: changing it later is a DOM change TipTap redraws, forever.
+  addNodeView() {
+    const render = this.parent?.()
+    if (!render) return null
+    return (props) => {
+      const view = render(props)
+      const box = view.dom.querySelector?.('input[type="checkbox"]')
+      if (box) box.tabIndex = -1
+      return view
     }
   },
 })
@@ -111,6 +124,8 @@ const editor = new Editor({
     StarterKit.configure({
       heading: { levels: [1, 2, 3] },
       link: { openOnClick: false },
+      // Tab indents a code block's lines, ⇧Tab outdents them (#155).
+      codeBlock: { enableTabIndentation: true, tabSize: 2 },
     }),
     TaskList,
     SchemaTaskItem.configure({ nested: true }),
@@ -129,6 +144,7 @@ const editor = new Editor({
     RevealMarkdown,
     Snippets,
     SchemaTypography,
+    TabStaysInEditor,
   ],
   autofocus: false,
   editorProps: {
