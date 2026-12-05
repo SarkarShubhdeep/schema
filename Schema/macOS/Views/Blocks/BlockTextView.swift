@@ -298,10 +298,13 @@ final class BlockNSTextView: NSTextView {
         return super.performKeyEquivalent(with: event)
     }
 
+    /// What `onFocusChange` last said, so each change is told once.
+    private var isReportedFocused = false
+
     override func becomeFirstResponder() -> Bool {
         let accepted = super.becomeFirstResponder()
         if accepted {
-            onFocusChange?(true)
+            reportFocus(true)
             needsDisplay = true
         }
         return accepted
@@ -310,10 +313,24 @@ final class BlockNSTextView: NSTextView {
     override func resignFirstResponder() -> Bool {
         let resigned = super.resignFirstResponder()
         if resigned {
-            onFocusChange?(false)
+            reportFocus(false)
             needsDisplay = true
         }
         return resigned
+    }
+
+    /// Leaving the window while being edited (the page changed under the
+    /// caret) doesn't resign first responder, so say it here. Otherwise the
+    /// page title stays "being edited" and the task list ignores its keys.
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        if newWindow == nil { reportFocus(false) }
+        super.viewWillMove(toWindow: newWindow)
+    }
+
+    private func reportFocus(_ focused: Bool) {
+        guard focused != isReportedFocused else { return }
+        isReportedFocused = focused
+        onFocusChange?(focused)
     }
 
     /// Shows the placeholder only on the empty block being edited.

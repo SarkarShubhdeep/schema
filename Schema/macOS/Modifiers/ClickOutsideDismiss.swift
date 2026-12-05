@@ -71,9 +71,11 @@ private struct ClickOutsideMonitorRepresentable: NSViewRepresentable {
             monitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
                 guard let self, self.isActive else { return event }
                 guard self.shouldDismiss(for: event) else { return event }
-                DispatchQueue.main.async {
-                    self.onDismiss()
-                }
+                // Now, before the click goes on: a click on another task
+                // selects it when the button comes up. Done later, a quick
+                // tap's button-up could land first and lose the new
+                // selection too.
+                MainActor.assumeIsolated { self.onDismiss() }
                 return event
             }
         }

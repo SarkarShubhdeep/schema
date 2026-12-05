@@ -152,6 +152,12 @@ struct TaskRowView: View {
             .onChange(of: isTitleFieldFocused) { _, focused in
                 if !focused, !isCancellingRename { onRename(draftTitle) }
             }
+            // Gone while still open (another page was picked): save, as a
+            // click elsewhere would, so the list doesn't stay in "renaming"
+            // and ignore its keys.
+            .onDisappear {
+                if !isCancellingRename { onRename(draftTitle) }
+            }
             .accessibilityLabel("Task title")
     }
 
