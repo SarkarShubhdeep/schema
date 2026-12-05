@@ -82,6 +82,29 @@ extension WorkspaceView {
 
     // MARK: Keyboard actions on the selection
 
+    /// ⌥⇧↑ / ⌥⇧↓ (#157): the selected tasks move one place, as far as a
+    /// drag could take them: within their section, and among the tasks due
+    /// the same day with no time when the section is in due order.
+    func moveSelected(_ taskIDs: Set<UUID>, by step: Int, ordersByDue: Bool) {
+        let sections = incompleteSections
+        var sectionOf: [UUID: Int] = [:]
+        for (index, group) in sections.enumerated() {
+            for task in group.tasks { sectionOf[task.id] = index }
+        }
+        let sameGroup = { (a: SchemaTask, b: SchemaTask) -> Bool in
+            guard sectionOf[a.id] == sectionOf[b.id] else { return false }
+            guard ordersByDue else { return true }
+            return a.due?.isAllDay != false && b.due?.isAllDay != false && a.due?.day == b.due?.day
+        }
+        let moved = withAnimation(SchemaMotion.smooth) {
+            taskViewModel.move(taskIDs: taskIDs, by: step, in: sections.flatMap(\.tasks), sameGroup: sameGroup)
+        }
+        // As after a drag, the list is now in its manual order.
+        if moved, listViewModel.sortOption != .manual {
+            listViewModel.sortOption = .manual
+        }
+    }
+
     func toggleSelected(_ taskIDs: Set<UUID>) {
         let incomplete = incompleteTasks
         let visible = incomplete + completedTasks

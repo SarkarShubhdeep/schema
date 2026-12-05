@@ -14,6 +14,8 @@ struct TaskListKeyboardActions {
     let onOpenDetail: (UUID) -> Void
     /// Return: edit the selected task's title in its row (#136).
     let onEditTitle: (UUID) -> Void
+    /// ⌥⇧↑ / ⌥⇧↓: move the selected tasks up (-1) or down (+1) (#157).
+    let onMoveSelected: (Set<UUID>, Int) -> Void
 }
 
 struct TaskListKeyboardNavigation: ViewModifier {
@@ -39,10 +41,10 @@ struct TaskListKeyboardNavigation: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onKeyPress(keys: [.upArrow], phases: [.down, .repeat]) { press in
-                arrow(-1, extending: press.modifiers.contains(.shift))
+                arrow(-1, modifiers: press.modifiers)
             }
             .onKeyPress(keys: [.downArrow], phases: [.down, .repeat]) { press in
-                arrow(1, extending: press.modifiers.contains(.shift))
+                arrow(1, modifiers: press.modifiers)
             }
             .onKeyPress(keys: [.init("a")]) { press in
                 guard canPerformActions, press.modifiers.contains(.shift) else { return .ignored }
@@ -100,6 +102,15 @@ struct TaskListKeyboardNavigation: ViewModifier {
                 actions.onDeleteSelected(selection)
                 return .handled
             }
+    }
+
+    private func arrow(_ offset: Int, modifiers: EventModifiers) -> KeyPress.Result {
+        if modifiers.contains(.option), modifiers.contains(.shift), !modifiers.contains(.command) {
+            guard canPerformActions, !selection.isEmpty else { return .ignored }
+            actions.onMoveSelected(selection, offset)
+            return .handled
+        }
+        return arrow(offset, extending: modifiers.contains(.shift))
     }
 
     private func arrow(_ offset: Int, extending: Bool) -> KeyPress.Result {
