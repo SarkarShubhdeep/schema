@@ -59,6 +59,9 @@ struct TaskListView<Header: View, Pinned: View>: View {
     /// that measuring doesn't re-render the list.
     @State private var rowFrames = RowFrameStore()
     @State private var drag: DragSession?
+    /// Narrower than `TaskListMetrics.compactWidth`, rows give their title
+    /// the due date's column (#162).
+    @State private var isCompact = false
 
     private struct DragSession: Equatable {
         let taskID: UUID
@@ -70,6 +73,11 @@ struct TaskListView<Header: View, Pinned: View>: View {
     @Environment(\.pageContentInsets) private var contentInsets
 
     var body: some View {
+        rows
+            .onGeometryChange(for: Bool.self) { $0.size.width < TaskListMetrics.compactWidth } action: { isCompact = $0 }
+    }
+
+    private var rows: some View {
         ZStack {
             ScrollViewReader { proxy in
                 ScrollView(.vertical) {
@@ -259,6 +267,7 @@ struct TaskListView<Header: View, Pinned: View>: View {
             isSequenceBlocked: isSequenceBlocked(task),
             showListTag: showListTags,
             isLifted: isLifted,
+            isCompact: isCompact,
             isEditingTitle: workspace.editingTaskID == task.id,
             onRename: { actions.onRename(task, $0) },
             onCancelRename: actions.onCancelRename,
@@ -391,6 +400,8 @@ private let taskListCoordinateSpace = "TaskListContent"
 
 private enum TaskListMetrics {
     static let horizontalInset: CGFloat = 32
+    /// Narrower than this, task rows go compact (#162).
+    static let compactWidth: CGFloat = 560
     static let maxContentWidth: CGFloat = ShellMetrics.contentWidth
     static let rowSpacing: CGFloat = 2
     static let sectionSpacing: CGFloat = 22

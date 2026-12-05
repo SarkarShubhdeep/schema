@@ -35,6 +35,9 @@ struct PageHeader: View {
 
     /// Set by Rename in a menu; focuses the title with its text selected.
     @State private var titleFocus: BlockFocusRequest?
+    /// The header's width, so the progress can go under the title when the
+    /// title would otherwise wrap beside it (#162).
+    @State private var width: CGFloat = 0
 
     private static let titleFont = Font.schema(30, weight: .bold)
 
@@ -48,21 +51,43 @@ struct PageHeader: View {
     // MARK: Title block
 
     private var titleBlock: some View {
-        HStack(alignment: .bottom, spacing: 20) {
-            VStack(alignment: .leading, spacing: 10) {
-                SchemaChip(text: model.kindLabel.uppercased(), systemImage: model.kindSystemImage)
-
-                titleView
-
-                Text("\(model.openCount) open")
-                    .font(.schema(13))
-                    .foregroundStyle(SchemaTheme.ink)
+        Group {
+            if width > 0, width < titleWidth + 20 + Self.progressWidth {
+                VStack(alignment: .leading, spacing: 16) {
+                    titleColumn
+                    progress(alignment: .leading)
+                }
+            } else {
+                HStack(alignment: .bottom, spacing: 20) {
+                    titleColumn
+                    Spacer(minLength: 0)
+                    progress(alignment: .trailing)
+                }
             }
-
-            Spacer(minLength: 0)
-
-            progress
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+
+    private var titleColumn: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SchemaChip(text: model.kindLabel.uppercased(), systemImage: model.kindSystemImage)
+
+            titleView
+
+            Text("\(model.openCount) open")
+                .font(.schema(13))
+                .foregroundStyle(SchemaTheme.ink)
+        }
+    }
+
+    private static let progressWidth: CGFloat = 200
+
+    /// The title's width on one line.
+    private var titleWidth: CGFloat {
+        let title = model.renamableList?.title ?? model.title
+        let style = PageTitleField.style
+        return ceil((title as NSString).size(withAttributes: [.font: style.font, .kern: style.kern]).width) + 8
     }
 
     /// A page's title is editable in place; views (Today, Everything) are not.
@@ -89,10 +114,10 @@ struct PageHeader: View {
     }
 
     @ViewBuilder
-    private var progress: some View {
+    private func progress(alignment: HorizontalAlignment) -> some View {
         let total = model.openCount + model.doneCount
         if total > 0, model.showsProgress {
-            VStack(alignment: .trailing, spacing: 6) {
+            VStack(alignment: alignment, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     Text("\(model.doneCount)")
                         .font(.schema(26, weight: .semibold).monospacedDigit())
@@ -106,7 +131,7 @@ struct PageHeader: View {
                     value: Double(model.doneCount) / Double(total),
                     accessibilityText: "\(model.doneCount) of \(total) tasks done"
                 )
-                .frame(width: 200)
+                .frame(width: Self.progressWidth)
             }
             .accessibilityElement(children: .combine)
         }
@@ -129,13 +154,23 @@ struct PageHeaderBar: View {
 
     var body: some View {
         HeaderIsland {
-            Text(model.crumb)
-            Text("/")
-                .foregroundStyle(SchemaTheme.inkFaint)
-            Text(model.title)
-                .foregroundStyle(SchemaTheme.ink)
-                .truncationMode(.tail)
+            Breadcrumb(model.crumb, title: model.title)
         } trailing: {
+            SortPills(listViewModel: listViewModel, requiresManualSort: requiresManualSort)
+            ListPreferencesMenu(listViewModel: listViewModel, requiresManualSort: requiresManualSort, page: model.renamableList)
+        }
+    }
+}
+
+/// Manual, Due and A–Z. In a narrow header they give way to the page's name
+/// (#162); Sort stays in Page options (⋯).
+private struct SortPills: View {
+    @Bindable var listViewModel: ListViewModel
+    let requiresManualSort: Bool
+    @Environment(\.isHeaderIslandCompact) private var isCompact
+
+    var body: some View {
+        if !isCompact {
             HStack(spacing: 6) {
                 sortPill("Manual", option: .manual)
                 sortPill("Due", option: .reminderTime)
@@ -143,8 +178,6 @@ struct PageHeaderBar: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Sort")
-
-            ListPreferencesMenu(listViewModel: listViewModel, requiresManualSort: requiresManualSort, page: model.renamableList)
         }
     }
 

@@ -29,12 +29,22 @@ struct ShellHeaderInsets: Equatable {
 
 extension EnvironmentValues {
     @Entry var shellHeaderInsets = ShellHeaderInsets()
+    /// The header island is too narrow for its usual trailing controls
+    /// (#162): they shrink or step aside so where you are stays readable.
+    @Entry var isHeaderIslandCompact = false
 }
 
 /// The island at the top of every page: where you are (up to ⅔ of the
 /// width), then the page's actions on the right.
 struct HeaderIsland<Leading: View, Trailing: View>: View {
     @Environment(\.shellHeaderInsets) private var insets
+    @State private var width: CGFloat = .infinity
+
+    /// Narrower than this, the trailing controls go compact: room for back
+    /// and forward, a short page name and a few compact controls.
+    static var compactWidth: CGFloat { 400 }
+
+    private var isCompact: Bool { width < Self.compactWidth }
 
     @ViewBuilder let leading: () -> Leading
     @ViewBuilder let trailing: () -> Trailing
@@ -42,30 +52,63 @@ struct HeaderIsland<Leading: View, Trailing: View>: View {
     var body: some View {
         HeaderSplitLayout {
             HStack(spacing: 6) {
-                NavigationButtons()
-                    .padding(.trailing, 6)
+                // A compact island keeps Back; Forward stays on ⌘] (#162).
+                NavigationButtons(showsForward: !isCompact)
+                    .padding(.trailing, isCompact ? 0 : 6)
                 leading()
             }
             .lineLimit(1)
-            .padding(.trailing, 12)
+            .padding(.trailing, isCompact ? 4 : 12)
             .frame(maxWidth: .infinity, alignment: .leading)
 
             HStack(spacing: ShellMetrics.innerGap) {
                 trailing()
             }
             .fixedSize()
+            .environment(\.isHeaderIslandCompact, isCompact)
         }
         .font(.schema(14, weight: .medium))
         .foregroundStyle(SchemaTheme.inkMuted)
         .frame(height: ShellMetrics.control)
         .shellIsland()
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .padding(.leading, insets.leading)
         .padding(.trailing, insets.trailing)
     }
 }
 
-/// Two children: the first gets up to ⅔ of the width, the second its own
-/// width at the trailing edge.
+/// Where a page is, in a header island: "Pages / Ideas". When both don't
+/// fit, the page's own name stays and the path before it goes (#162),
+/// instead of both shrinking to "… / …".
+struct Breadcrumb<Path: View>: View {
+    let title: String
+    @ViewBuilder let path: () -> Path
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                path()
+                Text("/").foregroundStyle(SchemaTheme.inkFaint)
+                titleText
+            }
+            .fixedSize()
+            titleText.truncationMode(.tail)
+        }
+    }
+
+    private var titleText: some View {
+        Text(title).foregroundStyle(SchemaTheme.ink)
+    }
+}
+
+extension Breadcrumb where Path == Text {
+    init(_ path: String, title: String) {
+        self.init(title: title) { Text(path) }
+    }
+}
+
+/// Two children: the first gets up to ⅔ of the width (all that's left in a
+/// narrow island), the second its own width at the trailing edge.
 private struct HeaderSplitLayout: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         CGSize(width: proposal.width ?? ShellMetrics.contentWidth, height: ShellMetrics.control)
@@ -75,7 +118,10 @@ private struct HeaderSplitLayout: Layout {
         guard subviews.count == 2 else { return }
         let gap = ShellMetrics.innerGap
         let trailingWidth = min(subviews[1].sizeThatFits(.unspecified).width, bounds.width)
-        let leadingWidth = max(0, min(bounds.width * 2 / 3, bounds.width - trailingWidth - gap))
+        // Up to ⅔ of a wide island; a narrow one gives where you are all the
+        // room the trailing controls leave (#162).
+        let cap = bounds.width >= 400 ? bounds.width * 2 / 3 : bounds.width
+        let leadingWidth = max(0, min(cap, bounds.width - trailingWidth - gap))
         subviews[0].place(
             at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading,
             proposal: ProposedViewSize(width: leadingWidth, height: bounds.height)
@@ -120,14 +166,17 @@ struct IslandIconButton: View {
 /// Back and forward (⌘[ ⌘]) at the start of every header island (#118).
 struct NavigationButtons: View {
     @Environment(Navigation.self) private var navigation
+    var showsForward = true
 
     var body: some View {
         HStack(spacing: 0) {
             HeaderNavButton(systemImage: "chevron.left", label: "Back", shortcut: "⌘[", isEnabled: navigation.canGoBack) {
                 withAnimation(SchemaMotion.smooth) { navigation.goBack() }
             }
-            HeaderNavButton(systemImage: "chevron.right", label: "Forward", shortcut: "⌘]", isEnabled: navigation.canGoForward) {
-                withAnimation(SchemaMotion.smooth) { navigation.goForward() }
+            if showsForward {
+                HeaderNavButton(systemImage: "chevron.right", label: "Forward", shortcut: "⌘]", isEnabled: navigation.canGoForward) {
+                    withAnimation(SchemaMotion.smooth) { navigation.goForward() }
+                }
             }
         }
     }

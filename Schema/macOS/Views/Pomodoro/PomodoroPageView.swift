@@ -95,9 +95,7 @@ struct PomodoroPageView: View {
     /// The header island (#116): where you are, then New timer.
     private var headerBar: some View {
         HeaderIsland {
-            Text("Views")
-            Text("/").foregroundStyle(SchemaTheme.inkFaint)
-            Text("Pomodoro").foregroundStyle(SchemaTheme.ink)
+            Breadcrumb("Views", title: "Pomodoro")
         } trailing: {
             Button {
                 isAdding.toggle()

@@ -98,12 +98,15 @@ struct ContentView: View {
     private func appStack(listViewModel: ListViewModel, taskViewModel: TaskViewModel) -> some View {
         @Bindable var workspace = workspace
 
+        let floatsSidebar = workspace.sidebarFloats && !workspace.isSidebarCollapsed
+        let sidebar = SidebarView(lists: lists, allTasks: allTasks, listViewModel: listViewModel, onNotificationSelect: { item in
+            openNotification(item, listViewModel: listViewModel)
+        })
+
         return HStack(spacing: ShellMetrics.margin) {
-            if !workspace.isSidebarCollapsed {
-                SidebarView(lists: lists, allTasks: allTasks, listViewModel: listViewModel, onNotificationSelect: { item in
-                    openNotification(item, listViewModel: listViewModel)
-                })
-                .transition(SchemaMotion.moving(.move(edge: .leading).combined(with: .opacity)))
+            if !workspace.isSidebarCollapsed && !floatsSidebar {
+                sidebar
+                    .transition(SchemaMotion.moving(.move(edge: .leading).combined(with: .opacity)))
             }
 
             WorkspaceView(
@@ -122,7 +125,22 @@ struct ContentView: View {
                 SidebarPill()
                     .padding(ShellMetrics.margin)
                     .transition(SchemaMotion.followingPanel(.opacity.combined(with: .offset(x: -8))))
+            } else if floatsSidebar {
+                // Too narrow to sit beside the page (#162): it floats over
+                // it, with the window's margins, until you pick a place.
+                sidebar
+                    // The island's fill is see-through; over the page it needs a floor.
+                    .background(
+                        SchemaTheme.canvas,
+                        in: RoundedRectangle(cornerRadius: ShellMetrics.islandRadius, style: .continuous)
+                    )
+                    .shadow(color: .black.opacity(0.14), radius: 24, y: 8)
+                    .padding(ShellMetrics.margin)
+                    .transition(SchemaMotion.moving(.move(edge: .leading).combined(with: .opacity)))
             }
+        }
+        .onChange(of: listViewModel.context) { _, _ in
+            if floatsSidebar { workspace.toggleSidebar() }
         }
         .environment(\.shellHeaderInsets, ShellHeaderInsets(
             leading: workspace.isSidebarCollapsed ? ShellMetrics.collapsedSidebarWidth + ShellMetrics.margin : 0,

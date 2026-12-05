@@ -12,6 +12,8 @@ struct TaskRowView: View {
     let isSequenceBlocked: Bool
     let showListTag: Bool
     var isLifted: Bool = false
+    /// A narrow list (#162): the due date takes only the room it needs.
+    var isCompact = false
     /// Return on the selected task (#136): the title becomes a field.
     var isEditingTitle = false
     var onRename: (String) -> Void = { _ in }
@@ -155,36 +157,30 @@ struct TaskRowView: View {
 
     @ViewBuilder
     private var trailingMetadata: some View {
-        if showListTag {
-            HStack(alignment: .center, spacing: Metrics.rowSpacing) {
-                reminderColumn
-                    .frame(width: Metrics.reminderColumnWidth, alignment: .trailing)
-
-                if let list = task.list {
-                    listTag(for: list)
-                }
-            }
-            .fixedSize(horizontal: true, vertical: false)
-            .zIndex(1)
-        } else {
+        HStack(alignment: .center, spacing: Metrics.rowSpacing) {
             reminderColumn
-                .frame(width: Metrics.reminderColumnWidth, alignment: .trailing)
-                .fixedSize(horizontal: true, vertical: false)
-                .zIndex(1)
+            if showListTag, let list = task.list {
+                listTag(for: list)
+            }
         }
+        .fixedSize(horizontal: true, vertical: false)
+        .zIndex(1)
     }
 
+    /// The due date, right-aligned in a column so times line up. In a
+    /// narrow list (#162) the column is only as wide as its date, which is
+    /// shortened, so the title gets the room.
     @ViewBuilder
     private var reminderColumn: some View {
         Group {
             if let reminderTime = task.reminderTime {
                 Button(action: openReminderPicker) {
-                    Text(ReminderFormatting.displayString(for: reminderTime))
+                    Text(ReminderFormatting.displayString(for: reminderTime, compact: isCompact))
                         .font(.schema(12).monospacedDigit())
                         .foregroundStyle(SchemaTheme.inkMuted)
                 }
                 .buttonStyle(.plain)
-            } else {
+            } else if !isCompact {
                 Color.clear
                     .frame(
                         width: Metrics.reminderColumnWidth,
@@ -192,7 +188,7 @@ struct TaskRowView: View {
                     )
             }
         }
-        .frame(width: Metrics.reminderColumnWidth, alignment: .trailing)
+        .frame(width: isCompact ? nil : Metrics.reminderColumnWidth, alignment: .trailing)
         .transition(.opacity)
     }
 

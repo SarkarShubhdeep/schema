@@ -116,6 +116,9 @@ final class WorkspaceState {
     var isDetailsPanelCollapsed = SchemaPreferences.isDetailsPanelCollapsed {
         didSet { SchemaPreferences.isDetailsPanelCollapsed = isDetailsPanelCollapsed }
     }
+    /// The window is too narrow for the sidebar beside the page (#162): an
+    /// open sidebar floats over the page instead of pushing it off screen.
+    var sidebarFloats = false
     /// Last measured window width and its breakpoint; set by `windowWidthChanged(to:)`.
     @ObservationIgnored var windowWidth: CGFloat?
     @ObservationIgnored var windowWidthTier: WindowWidthTier?

@@ -76,21 +76,18 @@ struct TaskPageView: View {
     /// previous, next and the task's options. Esc goes up to the list.
     private var topBar: some View {
         HeaderIsland {
-            Button {
-                actions.onOpenPage?()
-            } label: {
-                Text(pageTitle)
-                    .lineLimit(1)
-                    .contentShape(Rectangle())
+            Breadcrumb(title: task.title) {
+                Button {
+                    actions.onOpenPage?()
+                } label: {
+                    Text(pageTitle)
+                        .lineLimit(1)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(actions.onOpenPage == nil)
+                .help("Open \(pageTitle)")
             }
-            .buttonStyle(.plain)
-            .disabled(actions.onOpenPage == nil)
-            .help("Open \(pageTitle)")
-
-            Text("/").foregroundStyle(SchemaTheme.inkFaint)
-            Text(task.title)
-                .foregroundStyle(SchemaTheme.ink)
-                .truncationMode(.tail)
         } trailing: {
             SchemaIconButton(systemImage: "chevron.up", label: "Previous task", shortcut: "⌥⌘↑", size: 32) {
                 actions.onPrevious?()

@@ -21,10 +21,7 @@ struct SettingsScreen: View {
             SettingsSidebar(isSearchFocused: $isSearchFocused)
             VStack(spacing: ShellMetrics.margin) {
                 HeaderIsland {
-                    Text("Settings")
-                    Text("/").foregroundStyle(SchemaTheme.inkFaint)
-                    Text(workspace.settingsQuery.isEmpty ? workspace.settingsSection.title : "Search")
-                        .foregroundStyle(SchemaTheme.ink)
+                    Breadcrumb("Settings", title: workspace.settingsQuery.isEmpty ? workspace.settingsSection.title : "Search")
                 } trailing: {
                     EmptyView()
                 }
