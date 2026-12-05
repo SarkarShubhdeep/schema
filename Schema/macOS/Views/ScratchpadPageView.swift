@@ -96,26 +96,12 @@ struct ScratchpadPageView: View {
     /// The header island (#116): where the page is, then its actions.
     private var headerBar: some View {
         HeaderIsland {
-            Text(page.isTagPage ? "Tags" : "Pages")
-            Text("/").foregroundStyle(SchemaTheme.inkFaint)
-            Text(page.isTagPage ? "#\(page.title)" : page.title)
-                .foregroundStyle(SchemaTheme.ink)
+            Breadcrumb(page.isTagPage ? "Tags" : "Pages", title: page.isTagPage ? "#\(page.title)" : page.title)
         } trailing: {
             if page.isTagPage {
-                Button(hidesDone ? "Show done" : "Hide done") { hidesDone.toggle() }
-                    .buttonStyle(.schema(.secondary))
-                    .help(hidesDone ? "Show ticked lines from other pages" : "Hide ticked lines from other pages")
+                HideDoneButton(hidesDone: $hidesDone)
             } else {
-                Button {
-                    QuickNoteController.shared.show()
-                } label: {
-                    HStack(spacing: 8) {
-                        Text("Quick note")
-                        SchemaKeyHint("⌃⌥N")
-                    }
-                }
-                .buttonStyle(.schema(.secondary))
-                .help("Write a note from any app  ⌃⌥N")
+                QuickNoteButton()
             }
             pageMenu
         }
@@ -332,6 +318,45 @@ extension PageKind {
         case .todo: "checklist"
         case .scratchpad: "doc.text"
         case .tag: "number"
+        }
+    }
+}
+
+/// Quick note in a page's header; just its icon when the header is narrow (#162).
+private struct QuickNoteButton: View {
+    @Environment(\.isHeaderIslandCompact) private var isCompact
+
+    var body: some View {
+        if isCompact {
+            SchemaIconButton(systemImage: "square.and.pencil", label: "Quick note", shortcut: "⌃⌥N", size: 32) {
+                QuickNoteController.shared.show()
+            }
+        } else {
+            Button {
+                QuickNoteController.shared.show()
+            } label: {
+                HStack(spacing: 8) {
+                    Text("Quick note")
+                    SchemaKeyHint("⌃⌥N")
+                }
+            }
+            .buttonStyle(.schema(.secondary))
+            .help("Write a note from any app  ⌃⌥N")
+        }
+    }
+}
+
+/// Show or hide done lines on a tag page. A narrow header leaves it to
+/// Page options (⋯), which has it too (#162).
+private struct HideDoneButton: View {
+    @Binding var hidesDone: Bool
+    @Environment(\.isHeaderIslandCompact) private var isCompact
+
+    var body: some View {
+        if !isCompact {
+            Button(hidesDone ? "Show done" : "Hide done") { hidesDone.toggle() }
+                .buttonStyle(.schema(.secondary))
+                .help(hidesDone ? "Show ticked lines from other pages" : "Hide ticked lines from other pages")
         }
     }
 }

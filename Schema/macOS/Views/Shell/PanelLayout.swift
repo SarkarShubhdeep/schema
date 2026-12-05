@@ -58,6 +58,8 @@ extension WorkspaceState {
         let previousTier = windowWidthTier
         windowWidth = width
         windowWidthTier = tier
+        let floats = width < ShellMetrics.margin * 3 + ShellMetrics.sidebarWidth + ShellMetrics.mainMinWidth
+        if sidebarFloats != floats { sidebarFloats = floats }
 
         if previousTier == nil {
             // First layout: keep the saved state, but collapse whatever doesn't fit.
