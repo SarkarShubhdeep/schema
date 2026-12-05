@@ -52,6 +52,7 @@ import { RevealMarkdown, restoreRevealed } from './reveal.js'
 import { SchemaTypography, setTypography } from './typography.js'
 import { Snippets, setSnippets } from './snippets.js'
 import { TabStaysInEditor } from './tabkeys.js'
+import { LinkField, openLinkField, closeLinkField } from './link.js'
 
 const post = (message) => {
   try {
@@ -169,6 +170,7 @@ const editor = new Editor({
     Snippets,
     SchemaTypography,
     TabStaysInEditor,
+    LinkField,
   ],
   autofocus: false,
   editorProps: {
@@ -198,6 +200,11 @@ const editor = new Editor({
       // ⌘Return in a to-do ticks it (#97); elsewhere it stays a line break.
       if (mod && !event.shiftKey && !event.altKey && event.key === 'Enter' && !event.isComposing) {
         return toggleToDos(editor)
+      }
+      // ⌘K on selected text or in a link edits the link (#161); otherwise
+      // the key goes on to the app, where it opens Search.
+      if (mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'k' && !event.isComposing) {
+        return openLinkField(editor)
       }
       if (mod && !event.shiftKey && !event.altKey && event.key === '/') {
         openTurnInto(editor)
@@ -237,6 +244,7 @@ window.schemaEditor = {
     const started = performance.now()
     flushChange(editor)
     closeMenu()
+    closeLinkField()
     handle.reset()
     if (key !== currentKey) {
       // Another page: its own document and its own undo history.

@@ -62,6 +62,7 @@ enum KeyboardShortcutCatalog {
             ("/", "Turn a line into a heading, list or to-do"),
             ("⌘↩", "Tick the to-do on this line"),
             ("⌥⇧↑  ⌥⇧↓", "Move the block up or down"),
+            ("⌘K", "Add or edit a link on selected text"),
             ("@", "Mention a page, task or date"),
             ("⇧⌘C", "Copy the page as Markdown"),
         ]),
