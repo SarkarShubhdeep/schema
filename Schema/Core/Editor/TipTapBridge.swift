@@ -58,6 +58,8 @@ final class TipTapBridge {
     /// The document changed: its JSON text and its key.
     var onChange: ((_ json: String, _ key: String) -> Void)?
     var onEscape: (() -> Void)?
+    /// ↑ on the first line, or Backspace in an empty one: back to the title (#159).
+    var onToTitle: (() -> Void)?
     var onFocusChange: ((Bool) -> Void)?
     var onError: ((String) -> Void)?
     /// How long the editor took to show a document, in milliseconds.
@@ -179,6 +181,8 @@ final class TipTapBridge {
             onLoaded?((body["ms"] as? Double) ?? 0)
         case "escape":
             onEscape?()
+        case "toTitle":
+            onToTitle?()
         case "focus":
             onFocusChange?((body["focused"] as? Bool) ?? false)
         case "copyMarkdown":

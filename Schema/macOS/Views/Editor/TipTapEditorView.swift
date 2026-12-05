@@ -23,6 +23,8 @@ struct TipTapEditorView: NSViewRepresentable {
     /// can be the previous page's for a change made just before switching.
     var onChange: ((_ json: String, _ key: String) -> Void)?
     var onEscape: (() -> Void)?
+    /// ↑ from the first line, or Backspace in an empty one (#159).
+    var onToTitle: (() -> Void)?
     /// Make task in … and Task in … on to-dos (#80); nil where lines cannot become tasks.
     var taskContextJSON: String?
     var onMakeTask: ((_ text: String, _ pageID: UUID) -> UUID?)?
@@ -95,6 +97,7 @@ struct TipTapEditorView: NSViewRepresentable {
         let bridge = TipTapBridge()
         private weak var webView: WKWebView?
         private var onEscape: (() -> Void)?
+        private var onToTitle: (() -> Void)?
 
         func attach(_ webView: WKWebView) {
             self.webView = webView
@@ -103,6 +106,11 @@ struct TipTapEditorView: NSViewRepresentable {
                 // Hand the keyboard back to the app, then let the page react.
                 self?.webView?.window?.makeFirstResponder(nil)
                 self?.onEscape?()
+            }
+            bridge.onToTitle = { [weak self] in
+                // The title is a text field outside the web view: give it the keyboard.
+                self?.webView?.window?.makeFirstResponder(nil)
+                self?.onToTitle?()
             }
             bridge.onError = { TipTapEditorView.log.error("Editor script error: \($0, privacy: .public)") }
             bridge.onCopyMarkdown = { json in
@@ -195,6 +203,7 @@ struct TipTapEditorView: NSViewRepresentable {
             bridge.onSyncedRemoved = view.onSyncedRemoved
             bridge.onDeleteSynced = view.onDeleteSynced
             onEscape = view.onEscape
+            onToTitle = view.onToTitle
             bridge.show(view.documentJSON, key: view.documentKey)
             bridge.setTaskContext(view.taskContextJSON ?? EditorTaskContext().json)
             bridge.setMentionContext(view.mentionContextJSON ?? EditorMentionContext().json)

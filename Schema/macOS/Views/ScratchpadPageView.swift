@@ -85,6 +85,7 @@ struct ScratchpadPageView: View {
             id: page.id,
             taskActions: taskActions,
             focusRequest: editorFocus,
+            onToTitle: { titleFocus = BlockFocusRequest(blockID: page.id, caret: .end) },
             syncedBlocksJSON: isTag ? (synced?.json ?? "null") : nil,
             onSaved: saved,
             onSyncedRemoved: removed,

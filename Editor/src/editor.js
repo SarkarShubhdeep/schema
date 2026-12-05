@@ -19,6 +19,8 @@
 //     change  – the document changed (debounced); carries key, json and plain text
 //     loaded  – a document from setContent is on screen; carries ms
 //     escape  – Esc pressed with nothing to close, so the app can take focus
+//     toTitle – ↑ on the first line, or Backspace in an empty first line (#159):
+//               the app moves the caret to the end of the title
 //     focus   – the editor gained or lost focus
 //     copyMarkdown – Copy as Markdown on a block; carries the block as a document
 //     makeTask – make a task from a to-do (#80); carries ref, text and pageId.
@@ -118,6 +120,28 @@ const newLine = (e) => e.commands.first(({ commands }) => [
   () => commands.splitBlock(),
 ])
 
+// Whether the key leaves the page's first line for the title above it:
+// ↑ from the first visual line of the first text block, or Backspace in an
+// empty first paragraph, which goes away when other blocks follow it.
+const atFirstLine = (e, key) => {
+  if (key !== 'ArrowUp' && key !== 'Backspace') return false
+  const { selection, doc } = e.state
+  if (!selection.empty) return false
+  const { $from } = selection
+  let first = -1
+  doc.descendants((node, pos) => {
+    if (first >= 0) return false
+    if (node.isTextblock) { first = pos; return false }
+    return true
+  })
+  if (first < 0 || $from.start() !== first + 1) return false
+  if (key === 'ArrowUp') return e.view.endOfTextblock('up')
+  const block = $from.parent
+  if ($from.depth !== 1 || block.type.name !== 'paragraph' || block.content.size > 0) return false
+  if (doc.childCount > 1) e.view.dispatch(e.state.tr.delete(0, block.nodeSize))
+  return true
+}
+
 const editor = new Editor({
   element: document.querySelector('#editor'),
   extensions: [
@@ -166,6 +190,11 @@ const editor = new Editor({
         return true
       }
       const mod = isMac ? event.metaKey : event.ctrlKey
+      // ↑ on the first line, or Backspace in an empty first line, goes to the title (#159).
+      if (mode === 'page' && !mod && !event.altKey && !event.shiftKey && !event.isComposing && atFirstLine(editor, event.key)) {
+        post({ type: 'toTitle' })
+        return true
+      }
       // ⌘Return in a to-do ticks it (#97); elsewhere it stays a line break.
       if (mod && !event.shiftKey && !event.altKey && event.key === 'Enter' && !event.isComposing) {
         return toggleToDos(editor)

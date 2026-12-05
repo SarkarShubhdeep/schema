@@ -64,7 +64,7 @@ struct TaskPageView: View {
             .frame(maxWidth: ShellMetrics.contentWidth + PageBodyEditor.gutterWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
             .padding(.top, 6)
-            PageBodyEditor(holder: task, id: task.id, focusRequest: editorFocus, onEscape: back)
+            PageBodyEditor(holder: task, id: task.id, focusRequest: editorFocus, onEscape: back, onToTitle: { isTitleFocused = true })
         }
         // The header island's place, then the 18pt gap it had above the title.
         .padding(.top, FloatingHeaderPageMetrics.headerClearance + 18)
