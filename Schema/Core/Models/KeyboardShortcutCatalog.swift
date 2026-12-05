@@ -61,7 +61,8 @@ enum KeyboardShortcutCatalog {
         ]),
         group("Writing", [
             ("/", "Turn a line into a heading, list or to-do"),
-            ("⌘↩", "Tick the to-do on this line"),
+            ("⌘↩", "Tick the to-do on this line, or make the line a to-do"),
+            ("⌘A", "Select the line, then the whole page"),
             ("⌥⇧↑  ⌥⇧↓", "Move the block up or down"),
             ("⌘K", "Add or edit a link on selected text"),
             ("⌘F", "Find in the page; ↩ next, ⇧↩ previous"),

@@ -15,6 +15,7 @@ All notable changes to Schema are documented in this file.
 
 ### Fixed
 
+- List editing in pages is more predictable (#165): ⇧Tab on a to-do or list item that isn't indented leaves it as it is instead of turning it into a plain line; ⌘A selects the line first and the whole page on a second press; ⌘Return on a plain line makes it a to-do.
 - Narrow windows (#162). An open sidebar that doesn't fit beside the page now floats over it with the usual margins, instead of pushing the page off both edges, and closes when you pick a place. The breadcrumb keeps the page's name and drops the path before it, instead of shrinking both to "… / …". In a narrow header the sort pills give way to the page name (Sort stays in Page options), Quick note becomes its icon, and Forward stays on ⌘]. In a narrow list, task rows give their title the date column's room and shorten weekdays ("Tue 10:00 AM"), and a to-do page's progress moves under its title instead of squeezing it.
 - Short words no longer break with a hyphen at the end of a line in pages (#163), such as "Re-member" in a narrow window. Only words of 12 letters or more take a hyphen, with at least six letters on each side; links and unbreakable strings still wrap where they run out of room.
 - Pasting several lines into a to-do or list item (#158) makes one item per line next to it, not one item holding them all. List markers at the start of a line are dropped, `[x]` stays ticked, indented lines nest, and one ⌘Z takes the paste back.
