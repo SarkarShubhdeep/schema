@@ -4,6 +4,10 @@ All notable changes to Schema are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Tab and Shift-Tab stay in the page (#155). They indent and outdent list items and to-dos, and code lines in a code block. Where there is nothing to indent (the first to-do of a list, a paragraph, a heading) they do nothing, instead of moving focus out of the page to a checkbox.
+
 ## [0.5.11] — 2026-12-03
 
 ### Fixed
