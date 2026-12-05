@@ -41,7 +41,7 @@ import { installHandle } from './handle.js'
 import { updateSlash, openTurnInto } from './slash.js'
 import { menuKeyDown, isMenuOpen, closeMenu } from './menu.js'
 import { blockAt, duplicate } from './blocks.js'
-import { markdownPaste } from './paste.js'
+import { markdownPaste, linesPaste } from './paste.js'
 import { installTasks, setTaskContext, linkTask, toggleToDos } from './tasks.js'
 import { Mention, TagChips, setMentionContext, updateMention } from './mention.js'
 import { revealPath } from './tagged.js'
@@ -149,7 +149,7 @@ const editor = new Editor({
   autofocus: false,
   editorProps: {
     attributes: { 'aria-label': 'Page', spellcheck: 'true' },
-    handlePaste: (view, event) => markdownPaste(editor)(view, event),
+    handlePaste: (view, event) => linesPaste(editor)(view, event) || markdownPaste(editor)(view, event),
     handleKeyDown: (_view, event) => {
       // An open menu takes ↑ ↓ Return Esc first.
       if (isMenuOpen() && menuKeyDown(event)) return true

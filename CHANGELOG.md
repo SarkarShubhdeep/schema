@@ -6,6 +6,7 @@ All notable changes to Schema are documented in this file.
 
 ### Fixed
 
+- Pasting several lines into a to-do or list item (#158) makes one item per line next to it, not one item holding them all. List markers at the start of a line are dropped, `[x]` stays ticked, indented lines nest, and one ⌘Z takes the paste back.
 - Tab and Shift-Tab stay in the page (#155). They indent and outdent list items and to-dos, and code lines in a code block. Where there is nothing to indent (the first to-do of a list, a paragraph, a heading) they do nothing, instead of moving focus out of the page to a checkbox.
 
 ## [0.5.11] — 2026-12-03
