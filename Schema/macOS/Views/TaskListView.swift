@@ -449,6 +449,10 @@ private extension View {
                             .padding(.bottom, slice.isLast ? 0 : -overhang)
                     }
                     .clipped()
+                    // Drawing only. Clipping doesn't trim where a shape takes
+                    // clicks, so the overhang would cover the lower half of
+                    // the row above and swallow its clicks.
+                    .allowsHitTesting(false)
             }
     }
 }

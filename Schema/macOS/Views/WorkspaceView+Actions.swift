@@ -42,6 +42,9 @@ extension WorkspaceView {
     // MARK: Title editing (#136)
 
     func renameTask(_ task: SchemaTask, to title: String) {
+        // The field also saves as it goes away; only an open edit counts,
+        // so a late call can't end the edit of another task.
+        guard workspace.editingTaskID == task.id else { return }
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty, trimmed != task.title {
             taskViewModel.updateTitle(task, title: trimmed)
