@@ -21,8 +21,9 @@ struct PageBodyEditor: View {
     var taskActions: BlockTaskActions?
     var focusRequest: EditorFocusRequest?
     var onEscape: (() -> Void)?
-    /// ↑ from the first line, or Backspace in an empty one, goes to the title (#159).
-    var onToTitle: (() -> Void)?
+    /// ↑ from the first line, or Backspace at its start, goes to the title
+    /// (#159); with the line's text when Backspace joined it on (#189).
+    var onToTitle: ((_ appended: String) -> Void)?
     /// On a tag page (#113): its synced blocks, what happens after each save
     /// (writing them back), and synced blocks removed or deleted by hand.
     var syncedBlocksJSON: String?
