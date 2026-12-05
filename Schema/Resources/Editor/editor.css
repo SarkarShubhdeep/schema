@@ -391,3 +391,20 @@ html.is-scrolling::-webkit-scrollbar-thumb, html.is-scrolling ::-webkit-scrollba
   html.is-scrolling::-webkit-scrollbar-thumb, html.is-scrolling ::-webkit-scrollbar-thumb { background-color: rgba(242, 242, 239, 0.16); }
   ::-webkit-scrollbar-thumb:hover { background-color: rgba(242, 242, 239, 0.28); }
 }
+
+/* The link field (#161): ⌘K on selected text. */
+.schema-link-field { width: 300px; padding: 4px; }
+.schema-link-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: 13px/18px -apple-system, system-ui, sans-serif;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.schema-link-field input::placeholder { color: var(--ink-faint); }
+.ProseMirror .schema-link-target { background: var(--hover); border-radius: 3px; }

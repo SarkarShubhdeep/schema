@@ -7,6 +7,7 @@ All notable changes to Schema are documented in this file.
 ### Added
 
 - ⌥⇧↑ / ⌥⇧↓ move the block under the caret up or down in a page, with everything nested in it (#156). Several selected blocks move together, and a list item stays in its list.
+- ⌘K on selected text in a page adds a link (#161): a small field opens under the text, Return applies and Esc cancels. In a link, ⌘K edits it, and clearing the field removes it. With nothing selected, ⌘K still opens Search. A bare domain becomes an https link and an email address a mailto link.
 - ↑ on the first line of a page or task, or Backspace in an empty first line, moves the caret to the end of the title (#159), as ↓ and Return already move from the title into the page.
 
 ### Fixed
