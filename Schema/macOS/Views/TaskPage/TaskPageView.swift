@@ -170,6 +170,8 @@ struct TaskPageView: View {
             Button("Next task") { actions.onNext?() }
                 .keyboardShortcut(.downArrow, modifiers: [.command, .option])
                 .disabled(actions.onNext == nil)
+            Button("Find in Page") { editorFocus = EditorFocusRequest(position: .find) }
+                .keyboardShortcut("f", modifiers: .command)
         }
         .hidden()
         .frame(width: 0, height: 0)

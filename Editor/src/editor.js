@@ -2,6 +2,7 @@
 //
 // Bridge
 //   Swift → JS: window.schemaEditor.setContent(json, key), .focus(where), .getJSON(),
+//     .focus("find") opens Find in page (#160), for ⌘F,
 //     .setTaskContext({ pages, tasks }), .linkTask(ref, taskId) (see tasks.js),
 //     .setMentionContext({ pages, tasks }) (see mention.js),
 //     .setTypography(on): replacements as you type, from Settings (see typography.js),
@@ -53,6 +54,7 @@ import { SchemaTypography, setTypography } from './typography.js'
 import { Snippets, setSnippets } from './snippets.js'
 import { TabStaysInEditor } from './tabkeys.js'
 import { LinkField, openLinkField, closeLinkField } from './link.js'
+import { Find, openFind, closeFind, isFindOpen, findStep, refreshFind } from './find.js'
 
 const post = (message) => {
   try {
@@ -171,6 +173,7 @@ const editor = new Editor({
     SchemaTypography,
     TabStaysInEditor,
     LinkField,
+    Find,
   ],
   autofocus: false,
   editorProps: {
@@ -187,6 +190,11 @@ const editor = new Editor({
         else submit(false)
         return true
       }
+      // Esc closes Find in page before it gives focus back to the app.
+      if (event.key === 'Escape' && isFindOpen()) {
+        closeFind(editor)
+        return true
+      }
       if (event.key === 'Escape') {
         post({ type: 'escape' })
         return true
@@ -200,6 +208,10 @@ const editor = new Editor({
       // ⌘Return in a to-do ticks it (#97); elsewhere it stays a line break.
       if (mod && !event.shiftKey && !event.altKey && event.key === 'Enter' && !event.isComposing) {
         return toggleToDos(editor)
+      }
+      // ⌘G / ⇧⌘G: next and previous match while Find is open (#160).
+      if (mod && !event.altKey && event.key.toLowerCase() === 'g' && isFindOpen()) {
+        return findStep(editor, event.shiftKey ? -1 : 1)
       }
       // ⌘K on selected text or in a link edits the link (#161); otherwise
       // the key goes on to the app, where it opens Search.
@@ -224,6 +236,7 @@ const editor = new Editor({
   },
   onUpdate: ({ editor: e }) => {
     sendChange(e)
+    refreshFind(e)
     updateMention(e)
     updateSlash(e)
   },
@@ -245,6 +258,7 @@ window.schemaEditor = {
     flushChange(editor)
     closeMenu()
     closeLinkField()
+    closeFind(editor)
     handle.reset()
     if (key !== currentKey) {
       // Another page: its own document and its own undo history.
@@ -267,7 +281,8 @@ window.schemaEditor = {
     return editor.getMarkdown()
   },
   focus(where) {
-    editor.commands.focus(where || 'end')
+    if (where === 'find') openFind(editor)
+    else editor.commands.focus(where || 'end')
   },
   setTaskContext(context) {
     setTaskContext(editor, context)
