@@ -55,7 +55,7 @@ import { BlockIDs, SyncedBlock, setSyncedBlocks } from './synced.js'
 import { RevealMarkdown, restoreRevealed } from './reveal.js'
 import { SchemaTypography, setTypography } from './typography.js'
 import { Snippets, setSnippets } from './snippets.js'
-import { TabStaysInEditor } from './tabkeys.js'
+import { TabStaysInEditor, TopLevelItemsStay } from './tabkeys.js'
 import { LinkField, openLinkField, closeLinkField } from './link.js'
 import { Find, openFind, closeFind, isFindOpen, findStep, refreshFind } from './find.js'
 
@@ -182,6 +182,29 @@ const atFirstLine = (e, key) => {
   return true
 }
 
+// ⌘A: the text of the line under the caret, unless it is already selected
+// or empty; then the key goes on and selects the whole page.
+const selectLine = (e) => {
+  const { $from, $to, from, to } = e.state.selection
+  if (!$from.sameParent($to) || !$from.parent.isTextblock || $from.parent.content.size === 0) return false
+  if (from === $from.start() && to === $from.end()) return false
+  e.view.dispatch(e.state.tr.setSelection(TextSelection.create(e.state.doc, $from.start(), $from.end())))
+  return true
+}
+
+// ⌘Return on plain lines: they become to-dos. Headings, lists, quotes and
+// code are left alone.
+const makeToDo = (e) => {
+  const { $from, $to } = e.state.selection
+  let plain = true
+  e.state.doc.nodesBetween($from.pos, $to.pos, (node, pos, parent) => {
+    if (parent === e.state.doc && node.type.name !== 'paragraph') plain = false
+    return false
+  })
+  if (!plain || $from.depth !== 1) return false
+  return e.chain().toggleTaskList().run()
+}
+
 const editor = new Editor({
   element: document.querySelector('#editor'),
   extensions: [
@@ -209,6 +232,7 @@ const editor = new Editor({
     Snippets,
     SchemaTypography,
     TabStaysInEditor,
+    TopLevelItemsStay,
     LinkField,
     Find,
   ],
@@ -242,9 +266,14 @@ const editor = new Editor({
         post({ type: 'toTitle' })
         return true
       }
-      // ⌘Return in a to-do ticks it (#97); elsewhere it stays a line break.
+      // ⌘Return in a to-do ticks it (#97); on a plain line it makes the line
+      // a to-do (#165).
       if (mod && !event.shiftKey && !event.altKey && event.key === 'Enter' && !event.isComposing) {
-        return toggleToDos(editor)
+        return toggleToDos(editor) || makeToDo(editor)
+      }
+      // ⌘A selects the line's text first, then the whole page (#165).
+      if (mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'a' && !event.isComposing) {
+        return selectLine(editor)
       }
       // ⌘G / ⇧⌘G: next and previous match while Find is open (#160).
       if (mod && !event.altKey && event.key.toLowerCase() === 'g' && isFindOpen()) {
