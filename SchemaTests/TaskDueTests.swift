@@ -49,6 +49,19 @@ struct TaskDueTests {
         #expect([none, a, b, c].sortedByDue().map(\.title) == ["C", "A", "B", "None"])
     }
 
+    /// Manual keeps the order you set, dated or not (#185); due order is
+    /// for the Due sort.
+    @Test func manualOrderKeepsDatedTasksWhereTheyWere() {
+        let day = calendar.startOfDay(for: .now)
+        let wholeDay = SchemaTask(title: "Clothes", reminderTime: day)
+        let five = SchemaTask(title: "Workout", reminderTime: TaskDue(day: day, time: DateComponents(hour: 17, minute: 0)).storedDate())
+        let tasks = [wholeDay, five]
+        #expect(TaskSection.group(tasks, ordersByDue: false).first?.tasks.map(\.title) == ["Clothes", "Workout"])
+        #expect(TaskSection.group(tasks, ordersByDue: true).first?.tasks.map(\.title) == ["Workout", "Clothes"])
+        #expect(TaskSection.groupByPage(tasks, pages: [], ordersByDue: false).first?.tasks.map(\.title) == ["Clothes", "Workout"])
+        #expect(TaskSection.groupByPage(tasks, pages: []).first?.tasks.map(\.title) == ["Workout", "Clothes"])
+    }
+
     @Test func rescheduleKeepsWholeDayTasksWholeDay() {
         let wholeDay = calendar.startOfDay(for: now)
         let moved = RescheduleOption.tomorrow.date(keepingTimeOf: wholeDay, now: now, calendar: calendar)

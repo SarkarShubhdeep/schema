@@ -85,11 +85,14 @@ struct WorkspaceView: View {
 
     private func sections(for open: [SchemaTask]) -> [TaskSectionGroup] {
         switch listViewModel.smartView {
-        case .today: return TaskSection.groupByPage(open, pages: listViewModel.pages(from: lists))
+        case .today:
+            return TaskSection.groupByPage(open, pages: listViewModel.pages(from: lists), ordersByDue: listViewModel.sortOption == .reminderTime)
         case nil:
-            // A routine chain needs its manual order (#136 orders by due otherwise).
+            // Due order (#136) only under the Due sort: Manual keeps the
+            // order you set, dated or not (#185), and a routine chain always
+            // needs its manual order.
             let keepsOrder = RoutineSequenceOrdering.requiresManualSort(for: selectedList, in: allTasks)
-            return TaskSection.group(open, calendar: calendar, ordersByDue: !keepsOrder)
+            return TaskSection.group(open, calendar: calendar, ordersByDue: listViewModel.sortOption == .reminderTime && !keepsOrder)
         }
     }
 
@@ -143,6 +146,9 @@ struct WorkspaceView: View {
         let todayStats = listViewModel.smartView == .today ? dayStats : nil
         let requiresManualSort = scratchpadPage == nil && openTask == nil
             && RoutineSequenceOrdering.requiresManualSort(for: selectedList, in: allTasks)
+        // The Due sort keeps dated tasks in time order; drags and ⌥⇧↑↓ then
+        // only move whole-day tasks among themselves. Manual moves any (#185).
+        let ordersByDue = listViewModel.sortOption == .reminderTime && !requiresManualSort
 
         HStack(spacing: ShellMetrics.margin) {
         VStack(spacing: ShellMetrics.margin) {
@@ -208,7 +214,7 @@ struct WorkspaceView: View {
                 completedTasks: completed,
                 // Today groups by page, so the page tag would repeat the heading.
                 showListTags: listViewModel.selectedListID == nil && listViewModel.smartView != .today,
-                ordersByDue: listViewModel.smartView == .today || !requiresManualSort,
+                ordersByDue: ordersByDue,
                 taskViewModel: taskViewModel,
                 isSequenceBlocked: { task in
                     RoutineSequenceOrdering.isBlocked(
@@ -239,7 +245,7 @@ struct WorkspaceView: View {
                     onSelectAllPending: selectAllPending,
                     onOpenDetail: openTaskDetail,
                     onEditTitle: { workspace.editingTaskID = $0 },
-                    onMoveSelected: { moveSelected($0, by: $1, ordersByDue: listViewModel.smartView == .today || !requiresManualSort) }
+                    onMoveSelected: { moveSelected($0, by: $1, ordersByDue: ordersByDue) }
                 )
             )
             }
