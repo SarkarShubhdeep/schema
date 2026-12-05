@@ -194,6 +194,7 @@ struct TipTapEditorView: NSViewRepresentable {
             bridge.onOpenTask = view.onOpenTask
             bridge.onMoveTask = view.onMoveTask
             bridge.onOpenMention = view.onOpenMention
+            bridge.onOpenLink = { NSWorkspace.shared.open($0) }
             bridge.onSubmit = view.onSubmit
             bridge.setMode(view.mode)
             bridge.setTypography(view.replacesAsYouType)

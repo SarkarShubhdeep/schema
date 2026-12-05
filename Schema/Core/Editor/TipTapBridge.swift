@@ -121,6 +121,8 @@ final class TipTapBridge {
     var onSubmit: ((_ json: String, _ asTask: Bool) -> Void)?
     /// A mention chip was clicked (#81).
     var onOpenMention: ((EditorMention) -> Void)?
+    /// ⌘-click on a link (#187): web, mail and phone links only.
+    var onOpenLink: ((URL) -> Void)?
     /// "Change the default page…" in Make task in.
     var onChangeDefaultPage: (() -> Void)?
     /// "Open in …" on a synced block (#113): the page or task it lives in,
@@ -259,6 +261,9 @@ final class TipTapBridge {
         case "openMention":
             guard let mention = EditorMention(kind: body["kind"] as? String, id: body["id"] as? String) else { return }
             onOpenMention?(mention)
+        case "openLink":
+            guard let url = Self.openableLink(body["href"] as? String) else { return }
+            onOpenLink?(url)
         case "changeDefaultPage":
             onChangeDefaultPage?()
         case "openTagged":
@@ -281,6 +286,15 @@ final class TipTapBridge {
         default:
             break
         }
+    }
+
+    /// A link's address if it is one to open from a page: web, mail or
+    /// phone. Anything else (file:, javascript:, app schemes) stays shut.
+    static func openableLink(_ href: String?) -> URL? {
+        guard let href, let url = URL(string: href.trimmingCharacters(in: .whitespaces)),
+              let scheme = url.scheme?.lowercased(),
+              ["http", "https", "mailto", "tel"].contains(scheme) else { return nil }
+        return url
     }
 
     /// The page went away (its process ended): wait for a new "ready", then send the document again.
