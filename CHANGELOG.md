@@ -4,6 +4,8 @@ All notable changes to Schema are documented in this file.
 
 ## [Unreleased]
 
+## [0.5.12] — 2026-12-05
+
 ### Added
 
 - ⌥⇧↑ / ⌥⇧↓ move the block under the caret up or down in a page, with everything nested in it (#156). Several selected blocks move together, and a list item stays in its list.
