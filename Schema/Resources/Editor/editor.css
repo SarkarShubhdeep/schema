@@ -114,7 +114,8 @@ body { padding: 0 32px; }
 }
 .ProseMirror pre code { padding: 0; background: none; }
 
-/* To-dos: the round Schema checkbox, filled yellow when done. */
+/* To-dos: the round Schema checkbox; done is a quiet grey check, as in
+   to-do lists (#167). */
 .ProseMirror ul[data-type="taskList"] { list-style: none; padding-left: 0; }
 .ProseMirror ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: 10px; }
 .ProseMirror ul[data-type="taskList"] li > label { flex: none; margin-top: 4px; user-select: none; }
@@ -132,15 +133,14 @@ body { padding: 0 32px; }
   cursor: pointer;
 }
 .ProseMirror ul[data-type="taskList"] input[type="checkbox"]:checked {
-  background: var(--accent);
-  border-color: var(--accent);
+  border-color: var(--ink-faint);
 }
 .ProseMirror ul[data-type="taskList"] input[type="checkbox"]:checked::after {
   content: "";
   width: 4px;
   height: 7px;
   margin-top: -2px;
-  border: solid var(--on-accent);
+  border: solid var(--ink-muted);
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
 }
@@ -191,7 +191,7 @@ body { padding: 0 32px; }
   color: var(--ink-muted);
 }
 
-::selection { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+::selection { background: color-mix(in srgb, var(--ink) 16%, transparent); }
 
 /* The block handle (#78): one six-dot grip in the gutter, on hover only. */
 .schema-handle {
@@ -360,10 +360,10 @@ body.is-note .schema-handle { display: none; }
   border: 1.5px solid var(--line-strong); background: transparent;
   display: grid; place-items: center; cursor: pointer;
 }
-.schema-synced.is-done .synced-check { background: var(--accent); border-color: var(--accent); }
+.schema-synced.is-done .synced-check { border-color: var(--ink-faint); }
 .schema-synced.is-done .synced-check::after {
   content: ""; width: 4px; height: 7px; margin-top: -2px;
-  border: solid var(--on-accent); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+  border: solid var(--ink-muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
 }
 .synced-check:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .synced-content { flex: 1; min-width: 0; }
