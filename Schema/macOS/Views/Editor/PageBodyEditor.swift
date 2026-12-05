@@ -20,6 +20,8 @@ struct PageBodyEditor: View {
     let id: UUID
     var taskActions: BlockTaskActions?
     var focusRequest: EditorFocusRequest?
+    /// Find in page's floating bar (#191), when the page has one.
+    var find: EditorFind?
     var onEscape: (() -> Void)?
     /// ↑ from the first line, or Backspace at its start, goes to the title
     /// (#159); with the line's text when Backspace joined it on (#189).
@@ -48,6 +50,7 @@ struct PageBodyEditor: View {
             onChange: save,
             onEscape: onEscape,
             onToTitle: onToTitle,
+            find: find,
             taskContextJSON: taskContext.json,
             onMakeTask: makeTask,
             onOpenTask: { id in

@@ -1,7 +1,8 @@
-// Find in page (#160). ⌘F (sent by the app) opens a small bar at the top
-// right of the page; matches are highlighted as you type, ignoring case.
-// Return and ⌘G go to the next match, ⇧Return and ⇧⌘G to the previous one,
-// Esc closes the bar and leaves the current match selected.
+// Find in page (#160). The bar is the app's (#191), floating over the page;
+// this part finds and highlights. The app sends the query as it is typed
+// (find), steps through matches (findStep) and closes it (closeFind); after
+// each the page reports the current match and the count back. Case is
+// ignored. Esc in the page also closes it.
 
 import { Extension } from '@tiptap/core'
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state'
@@ -9,7 +10,15 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
 const key = new PluginKey('schemaFind')
 const empty = { query: '', matches: [], index: -1 }
-let bar = null
+let open = false
+
+const post = (message) => {
+  try {
+    window.webkit?.messageHandlers?.schema?.postMessage(message)
+  } catch (_) {
+    // Running outside the app.
+  }
+}
 
 // Every place `query` occurs, within one text block at a time.
 export function findMatches(doc, query) {
@@ -73,104 +82,63 @@ export const Find = Extension.create({
   },
 })
 
-export const isFindOpen = () => bar !== null
+export const isFindOpen = () => open
 
-const show = (editor) => {
-  bar.count.textContent = countText(editor)
+// Tells the app where we are ("2 of 5"), and brings the current match into view.
+const report = (editor) => {
+  const { matches, index } = key.getState(editor.state)
+  post({ type: 'find', index, count: matches.length })
   requestAnimationFrame(() => {
     const current = document.querySelector('.schema-find-match.is-current')
     if (!current) return
     const r = current.getBoundingClientRect()
-    const top = bar.el.getBoundingClientRect().bottom + 8
-    if (r.top < top || r.bottom > window.innerHeight - 8) current.scrollIntoView({ block: 'center' })
+    if (r.top < 8 || r.bottom > window.innerHeight - 8) current.scrollIntoView({ block: 'center' })
   })
 }
 
 const search = (editor, meta) => {
   editor.view.dispatch(editor.state.tr.setMeta(key, meta).setMeta('addToHistory', false))
-  show(editor)
+  report(editor)
 }
 
-// The count follows edits made while the bar is open.
+// The count follows edits made while finding.
 export function refreshFind(editor) {
-  if (bar) bar.count.textContent = countText(editor)
+  if (open) report(editor)
 }
 
-const countText = (editor) => {
-  const { matches, index } = key.getState(editor.state)
-  return !bar.input.value ? '' : matches.length ? `${index + 1} of ${matches.length}` : 'No results'
+// ⌘F: tells the app the selected words, to start from, as find does in
+// most editors ("" when there are none).
+export function openFind(editor) {
+  open = true
+  const { from, to, empty: isEmpty } = editor.state.selection
+  const selected = isEmpty ? '' : editor.state.doc.textBetween(from, to, ' ')
+  post({ type: 'findOpen', text: selected && !selected.includes('\n') && selected.length <= 100 ? selected : '' })
+}
+
+// Highlights `query`, starting from the first match at or after the caret.
+export function setFindQuery(editor, query) {
+  open = true
+  const matches = findMatches(editor.state.doc, query)
+  const at = editor.state.selection.from
+  search(editor, { query, index: Math.max(0, matches.findIndex((m) => m.to > at)) })
 }
 
 // Next (+1) or previous (-1) match.
 export function findStep(editor, step) {
-  if (!bar) return false
+  if (!open) return false
   const { index } = key.getState(editor.state)
   search(editor, { index: index + step })
   return true
 }
 
-export function openFind(editor) {
-  if (bar) {
-    bar.input.focus()
-    bar.input.select()
-    return
-  }
-  const el = document.createElement('div')
-  el.className = 'schema-menu schema-find'
-  el.setAttribute('role', 'search')
-  const input = document.createElement('input')
-  input.type = 'text'
-  input.placeholder = 'Find in page'
-  input.spellcheck = false
-  input.autocomplete = 'off'
-  input.setAttribute('aria-label', 'Find in page')
-  const count = document.createElement('span')
-  count.className = 'schema-find-count'
-  count.setAttribute('aria-live', 'polite')
-  el.append(input, count)
-  document.body.appendChild(el)
-  // Room above the first line, so the bar never covers a match there.
-  document.body.classList.add('has-find')
-  bar = { el, input, count }
-
-  // Start from the selected word, as find does in most editors.
-  const { from, to, empty: isEmpty } = editor.state.selection
-  const selected = isEmpty ? '' : editor.state.doc.textBetween(from, to, ' ')
-  if (selected && !selected.includes('\n') && selected.length <= 100) input.value = selected
-
-  input.addEventListener('input', () => {
-    // The first match at or after the caret.
-    const matches = findMatches(editor.state.doc, input.value)
-    const at = editor.state.selection.from
-    const index = Math.max(0, matches.findIndex((m) => m.to > at))
-    search(editor, { query: input.value, index })
-  })
-  input.addEventListener('keydown', (event) => {
-    if (event.isComposing) return
-    const mod = /Mac/.test(navigator.platform) ? event.metaKey : event.ctrlKey
-    if (event.key === 'Enter' && !mod) findStep(editor, event.shiftKey ? -1 : 1)
-    else if (mod && !event.altKey && event.key.toLowerCase() === 'g') findStep(editor, event.shiftKey ? -1 : 1)
-    else if (event.key === 'Escape') closeFind(editor, true)
-    else return
-    event.preventDefault()
-    event.stopPropagation()
-  })
-  input.dispatchEvent(new Event('input'))
-  input.focus()
-  input.select()
-}
-
-// Closes the bar. With `select`, the caret goes back to the page with the
-// current match selected.
+// Ends finding. With `select`, the current match is selected in the page.
 export function closeFind(editor, select = false) {
-  if (!bar) return
+  if (!open) return
+  open = false
   const { matches, index } = key.getState(editor.state)
   const match = matches[index]
-  bar.el.remove()
-  bar = null
-  document.body.classList.remove('has-find')
   const tr = editor.state.tr.setMeta(key, { query: '', index: 0 }).setMeta('addToHistory', false)
   if (select && match) tr.setSelection(TextSelection.create(tr.doc, match.from, match.to))
   editor.view.dispatch(tr)
-  if (select) editor.commands.focus()
+  post({ type: 'findClosed' })
 }

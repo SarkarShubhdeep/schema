@@ -24,6 +24,7 @@ struct ScratchpadPageView: View {
     /// Set by Rename in a menu; focuses the title with its text selected.
     @State private var titleFocus: BlockFocusRequest?
     @State private var editorFocus: EditorFocusRequest?
+    @State private var find = EditorFind()
     /// On a tag page: its lines from other pages, and whether done ones hide.
     @State private var synced: TagPages.Synced?
     /// Delete everywhere… on a synced block, waiting for its confirmation.
@@ -44,6 +45,7 @@ struct ScratchpadPageView: View {
             }
             .padding(.top, FloatingHeaderPageMetrics.contentInsets.top)
         }
+        .editorFindBar(find, onDone: closeFind)
         .background(hiddenShortcuts)
         .onAppear(perform: pageAppeared)
         .onChange(of: page.id) { _, _ in pageAppeared() }
@@ -85,6 +87,7 @@ struct ScratchpadPageView: View {
             id: page.id,
             taskActions: taskActions,
             focusRequest: editorFocus,
+            find: find,
             onToTitle: { appended in
                 // Backspace joined the first line on (#189): the caret goes
                 // where the two meet. A tag's name takes no text this way.
@@ -152,6 +155,13 @@ struct ScratchpadPageView: View {
         )
     }
 
+    /// Done or Esc in the find bar: the match stays selected in the page,
+    /// which takes the keyboard back.
+    private func closeFind() {
+        find.close(selectMatch: true)
+        editorFocus = EditorFocusRequest(position: .keep)
+    }
+
     private func renamePage(to newTitle: String) {
         if page.isTagPage {
             // The tag's chips and "#name" in task titles follow (#102).
@@ -201,14 +211,12 @@ struct ScratchpadPageView: View {
         .help("Page options")
     }
 
-    /// ⇧⌘C copies the page as Markdown, even while the editor has focus;
-    /// ⌘F finds in the page (#160).
+    /// ⇧⌘C copies the page as Markdown, even while the editor has focus.
+    /// ⌘F (find in the page) comes with the find bar.
     private var hiddenShortcuts: some View {
         Group {
             Button("Copy as Markdown", action: copyMarkdown)
                 .keyboardShortcut("c", modifiers: [.command, .shift])
-            Button("Find in Page") { editorFocus = EditorFocusRequest(position: .find) }
-                .keyboardShortcut("f", modifiers: .command)
         }
         .hidden()
         .frame(width: 0, height: 0)

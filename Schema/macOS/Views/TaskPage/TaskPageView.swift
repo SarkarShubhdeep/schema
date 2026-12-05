@@ -39,6 +39,7 @@ struct TaskPageView: View {
     /// Where the caret goes once the title has the keyboard: the join after
     /// Backspace brought the first line up (#189).
     @State private var titleCaret: Int?
+    @State private var find = EditorFind()
 
     var body: some View {
         FloatingHeaderPage(fadesContent: false) {
@@ -46,6 +47,7 @@ struct TaskPageView: View {
         } content: {
             pageContent
         }
+        .editorFindBar(find, onDone: closeFind)
         .background(hiddenShortcuts)
         .onAppear(perform: load)
         .onChange(of: task.id) { _, _ in load() }
@@ -67,7 +69,7 @@ struct TaskPageView: View {
             .frame(maxWidth: ShellMetrics.contentWidth + PageBodyEditor.gutterWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
             .padding(.top, 6)
-            PageBodyEditor(holder: task, id: task.id, focusRequest: editorFocus, onEscape: back, onToTitle: { appended in
+            PageBodyEditor(holder: task, id: task.id, focusRequest: editorFocus, find: find, onEscape: back, onToTitle: { appended in
                 if !appended.isEmpty {
                     titleCaret = (title as NSString).length
                     title += appended
@@ -177,14 +179,14 @@ struct TaskPageView: View {
         Group {
             Button("Back", action: back)
                 .keyboardShortcut(.cancelAction)
+                // Esc closes the find bar first.
+                .disabled(find.isOpen)
             Button("Previous task") { actions.onPrevious?() }
                 .keyboardShortcut(.upArrow, modifiers: [.command, .option])
                 .disabled(actions.onPrevious == nil)
             Button("Next task") { actions.onNext?() }
                 .keyboardShortcut(.downArrow, modifiers: [.command, .option])
                 .disabled(actions.onNext == nil)
-            Button("Find in Page") { editorFocus = EditorFocusRequest(position: .find) }
-                .keyboardShortcut("f", modifiers: .command)
         }
         .hidden()
         .frame(width: 0, height: 0)
@@ -192,6 +194,13 @@ struct TaskPageView: View {
     }
 
     // MARK: Actions
+
+    /// Done or Esc in the find bar: the match stays selected in the page,
+    /// which takes the keyboard back.
+    private func closeFind() {
+        find.close(selectMatch: true)
+        editorFocus = EditorFocusRequest(position: .keep)
+    }
 
     private func back() {
         commitTitle()

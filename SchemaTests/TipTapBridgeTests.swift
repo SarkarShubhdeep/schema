@@ -28,6 +28,27 @@ struct TipTapBridgeTests {
         bridge.positions = EditorPositionStore()
     }
 
+    /// The floating find bar (#191): ⌘F asks the page, the selected words
+    /// seed the query, the page's count comes back, and Esc in the page closes it.
+    @Test func findBarFollowsThePage() {
+        let find = EditorFind()
+        bridge.find = find
+        bridge.receive(["type": "ready"])
+        find.open()
+        #expect(find.isOpen)
+        #expect(page.scripts.last?.0.contains("openFind") == true)
+        bridge.receive(["type": "findOpen", "text": "quick"])
+        #expect(find.query == "quick")
+        #expect(page.scripts.last?.1["query"] as? String == "quick")
+        bridge.receive(["type": "find", "index": 1, "count": 5])
+        #expect(find.countText == "2 of 5")
+        bridge.receive(["type": "find", "index": -1, "count": 0])
+        #expect(find.countText == "No results")
+        bridge.receive(["type": "findClosed"])
+        #expect(!find.isOpen)
+        #expect(find.countText.isEmpty)
+    }
+
     /// ⌘-click opens web, mail and phone links only (#187).
     @Test func opensOnlyWebMailAndPhoneLinks() {
         #expect(TipTapBridge.openableLink("https://example.com/a")?.host == "example.com")
