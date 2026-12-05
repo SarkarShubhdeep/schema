@@ -36,6 +36,9 @@ struct TaskPageView: View {
     @State private var editorFocus: EditorFocusRequest?
     @State private var title = ""
     @FocusState private var isTitleFocused: Bool
+    /// Where the caret goes once the title has the keyboard: the join after
+    /// Backspace brought the first line up (#189).
+    @State private var titleCaret: Int?
 
     var body: some View {
         FloatingHeaderPage(fadesContent: false) {
@@ -64,7 +67,14 @@ struct TaskPageView: View {
             .frame(maxWidth: ShellMetrics.contentWidth + PageBodyEditor.gutterWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
             .padding(.top, 6)
-            PageBodyEditor(holder: task, id: task.id, focusRequest: editorFocus, onEscape: back, onToTitle: { isTitleFocused = true })
+            PageBodyEditor(holder: task, id: task.id, focusRequest: editorFocus, onEscape: back, onToTitle: { appended in
+                if !appended.isEmpty {
+                    titleCaret = (title as NSString).length
+                    title += appended
+                    commitTitle()
+                }
+                isTitleFocused = true
+            })
         }
         // The header island's place, then the 18pt gap it had above the title.
         .padding(.top, FloatingHeaderPageMetrics.headerClearance + 18)
@@ -149,6 +159,12 @@ struct TaskPageView: View {
                 }
                 .onChange(of: isTitleFocused) { _, focused in
                     if !focused { commitTitle() }
+                    // Focusing a field selects all of it; put the caret at the join instead.
+                    if focused, let caret = titleCaret,
+                       let editor = NSApp.keyWindow?.firstResponder as? NSTextView {
+                        editor.setSelectedRange(NSRange(location: min(caret, (editor.string as NSString).length), length: 0))
+                    }
+                    titleCaret = nil
                 }
                 .accessibilityLabel("Task title")
         }

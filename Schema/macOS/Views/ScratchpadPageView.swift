@@ -85,7 +85,13 @@ struct ScratchpadPageView: View {
             id: page.id,
             taskActions: taskActions,
             focusRequest: editorFocus,
-            onToTitle: { titleFocus = BlockFocusRequest(blockID: page.id, caret: .end) },
+            onToTitle: { appended in
+                // Backspace joined the first line on (#189): the caret goes
+                // where the two meet. A tag's name takes no text this way.
+                let join = (page.title as NSString).length
+                if !appended.isEmpty, !page.isTagPage { renamePage(to: page.title + appended) }
+                titleFocus = BlockFocusRequest(blockID: page.id, caret: appended.isEmpty ? .end : .offset(join))
+            },
             syncedBlocksJSON: isTag ? (synced?.json ?? "null") : nil,
             onSaved: saved,
             onSyncedRemoved: removed,
@@ -140,19 +146,21 @@ struct ScratchpadPageView: View {
             title: page.title,
             pageID: page.id,
             focusRequest: titleFocus,
-            onRename: { newTitle in
-                if page.isTagPage {
-                    // The tag's chips and "#name" in task titles follow (#102).
-                    TagPages.rename(page, to: newTitle, in: modelContext)
-                    gatherTagged()
-                } else {
-                    page.title = newTitle
-                    try? modelContext.save()
-                }
-            },
+            onRename: renamePage,
             onDone: { editorFocus = EditorFocusRequest(position: .start) },
             onEditingChange: { workspace.isEditingListName = $0 }
         )
+    }
+
+    private func renamePage(to newTitle: String) {
+        if page.isTagPage {
+            // The tag's chips and "#name" in task titles follow (#102).
+            TagPages.rename(page, to: newTitle, in: modelContext)
+            gatherTagged()
+        } else {
+            page.title = newTitle
+            try? modelContext.save()
+        }
     }
 
     /// Page options: make tasks from every open to-do line at once, rename,

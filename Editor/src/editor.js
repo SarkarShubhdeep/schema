@@ -21,8 +21,10 @@
 //     change  – the document changed (debounced); carries key, json and plain text
 //     loaded  – a document from setContent is on screen; carries ms
 //     escape  – Esc pressed with nothing to close, so the app can take focus
-//     toTitle – ↑ on the first line, or Backspace in an empty first line (#159):
-//               the app moves the caret to the end of the title
+//     toTitle – ↑ on the first line, or Backspace at its start (#159): the app
+//               moves the caret to the end of the title. Backspace on a line
+//               with text removes it and carries it as append (#189); the
+//               app adds it to the title, caret where they meet
 //     focus   – the editor gained or lost focus
 //     position – where you are in the document (debounced): key, scrollY,
 //                anchor, head and focused, so the app can bring you back (#164)
@@ -162,8 +164,10 @@ const newLine = (e) => e.commands.first(({ commands }) => [
 ])
 
 // Whether the key leaves the page's first line for the title above it:
-// ↑ from the first visual line of the first text block, or Backspace in an
-// empty first paragraph, which goes away when other blocks follow it.
+// ↑ from the first visual line of the first text block, or Backspace at the
+// start of the first line. An empty first paragraph goes away when other
+// blocks follow it; one with text goes into the title (#189). Returns false,
+// or what to send with toTitle.
 const atFirstLine = (e, key) => {
   if (key !== 'ArrowUp' && key !== 'Backspace') return false
   const { selection, doc } = e.state
@@ -176,11 +180,26 @@ const atFirstLine = (e, key) => {
     return true
   })
   if (first < 0 || $from.start() !== first + 1) return false
-  if (key === 'ArrowUp') return e.view.endOfTextblock('up')
+  if (key === 'ArrowUp') return e.view.endOfTextblock('up') ? {} : false
   const block = $from.parent
-  if ($from.depth !== 1 || block.type.name !== 'paragraph' || block.content.size > 0) return false
-  if (doc.childCount > 1) e.view.dispatch(e.state.tr.delete(0, block.nodeSize))
-  return true
+  if ($from.depth !== 1 || $from.parentOffset !== 0) return false
+  if (block.type.name === 'paragraph' && block.content.size === 0) {
+    if (doc.childCount > 1) e.view.dispatch(e.state.tr.delete(0, block.nodeSize))
+    return {}
+  }
+  // A line with text joins onto the end of the title, as if the line break
+  // between them went (#189). Plain text only: a chip or a line break has no
+  // place in a title, and a tag's name takes no text this way.
+  if (!['paragraph', 'heading'].includes(block.type.name)) return false
+  if (document.body.classList.contains('is-tag-page')) return false
+  let plain = true
+  block.forEach((child) => { if (!child.isText) plain = false })
+  if (!plain) return false
+  const tr = e.state.tr
+  if (doc.childCount > 1) tr.delete(0, block.nodeSize)
+  else tr.replaceWith(0, block.nodeSize, e.state.schema.nodes.paragraph.create())
+  e.view.dispatch(tr)
+  return { append: block.textContent }
 }
 
 // ⌘A: the text of the line under the caret, unless it is already selected
@@ -271,9 +290,11 @@ const editor = new Editor({
         return true
       }
       const mod = isMac ? event.metaKey : event.ctrlKey
-      // ↑ on the first line, or Backspace in an empty first line, goes to the title (#159).
-      if (mode === 'page' && !mod && !event.altKey && !event.shiftKey && !event.isComposing && atFirstLine(editor, event.key)) {
-        post({ type: 'toTitle' })
+      // ↑ on the first line, or Backspace at its start, goes to the title
+      // (#159); Backspace takes the line's text with it (#189).
+      const toTitle = mode === 'page' && !mod && !event.altKey && !event.shiftKey && !event.isComposing && atFirstLine(editor, event.key)
+      if (toTitle) {
+        post({ type: 'toTitle', append: toTitle.append || '' })
         return true
       }
       // ⌘Return in a to-do ticks it (#97); on a plain line it makes the line
