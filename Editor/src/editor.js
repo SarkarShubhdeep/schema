@@ -40,7 +40,7 @@ import { EditorState } from '@tiptap/pm/state'
 import { installHandle } from './handle.js'
 import { updateSlash, openTurnInto } from './slash.js'
 import { menuKeyDown, isMenuOpen, closeMenu } from './menu.js'
-import { blockAt, duplicate } from './blocks.js'
+import { blockAt, duplicate, moveBlock } from './blocks.js'
 import { markdownPaste, linesPaste } from './paste.js'
 import { installTasks, setTaskContext, linkTask, toggleToDos } from './tasks.js'
 import { Mention, TagChips, setMentionContext, updateMention } from './mention.js'
@@ -173,6 +173,10 @@ const editor = new Editor({
       if (mod && !event.shiftKey && !event.altKey && event.key === '/') {
         openTurnInto(editor)
         return true
+      }
+      // ⌥⇧↑ / ⌥⇧↓ move the block (#156).
+      if (event.altKey && event.shiftKey && !mod && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && !event.isComposing) {
+        return moveBlock(editor, event.key === 'ArrowUp' ? -1 : 1)
       }
       if (mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'd') {
         const block = blockAt(editor.state.doc, editor.state.selection.from)

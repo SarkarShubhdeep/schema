@@ -4,6 +4,10 @@ All notable changes to Schema are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- ⌥⇧↑ / ⌥⇧↓ move the block under the caret up or down in a page, with everything nested in it (#156). Several selected blocks move together, and a list item stays in its list.
+
 ### Fixed
 
 - Pasting several lines into a to-do or list item (#158) makes one item per line next to it, not one item holding them all. List markers at the start of a line are dropped, `[x]` stays ticked, indented lines nest, and one ⌘Z takes the paste back.
