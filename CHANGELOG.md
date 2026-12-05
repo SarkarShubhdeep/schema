@@ -7,6 +7,7 @@ All notable changes to Schema are documented in this file.
 ### Added
 
 - ⌥⇧↑ / ⌥⇧↓ move the block under the caret up or down in a page, with everything nested in it (#156). Several selected blocks move together, and a list item stays in its list.
+- Going back to a page or task you were on (⌘[, the sidebar or search) returns to where you were in it (#164): the same scroll position, the same selection, and the caret if you were typing when you left. Kept while the app is open.
 - ⌥⇧↑ / ⌥⇧↓ move the selected tasks up or down in a to-do list (#157), the same keys that move blocks in a page. Tasks move as far as a drag could take them: within their section, and among the tasks due that day with no time. As after a drag, the list switches to Manual order.
 - ⌘F finds in a page or task (#160). A small bar at the top right highlights every match as you type, ignoring case, and counts them. Return or ⌘G goes to the next match, ⇧Return or ⇧⌘G to the previous one, and Esc closes the bar with the match selected. A selected word is searched for straight away.
 - ⌘K on selected text in a page adds a link (#161): a small field opens under the text, Return applies and Esc cancels. In a link, ⌘K edits it, and clearing the field removes it. With nothing selected, ⌘K still opens Search. A bare domain becomes an https link and an email address a mailto link.
