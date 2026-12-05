@@ -303,12 +303,17 @@ const editor = new Editor({
   onUpdate: ({ editor: e }) => {
     sendChange(e)
     refreshFind(e)
-    updateMention(e)
-    updateSlash(e)
+    // Not mid-composition: the @ and / menus wait for the finished text (#167).
+    if (!e.view.composing) {
+      updateMention(e)
+      updateSlash(e)
+    }
   },
   onSelectionUpdate: ({ editor: e }) => {
-    updateMention(e)
-    updateSlash(e)
+    if (!e.view.composing) {
+      updateMention(e)
+      updateSlash(e)
+    }
     sendPosition()
   },
   onFocus: () => {
@@ -323,30 +328,56 @@ const editor = new Editor({
   },
 })
 
+// While an input method is composing (Japanese, Chinese, Korean, dictation),
+// changes from the app wait until it is done (#167): changing the document
+// or the caret under a composition cancels or garbles it. Only the last call
+// of each kind runs, in the order the kinds first came.
+const afterComposing = new Map()
+const whenComposed = (name, run) => {
+  if (editor.view.composing) afterComposing.set(name, run)
+  else run()
+}
+// ProseMirror ends a composition a moment after compositionend.
+const runAfterComposing = () => {
+  if (afterComposing.size === 0 && !editor.view.composing) return
+  if (editor.view.composing) { setTimeout(runAfterComposing, 30); return }
+  const waiting = [...afterComposing.values()]
+  afterComposing.clear()
+  waiting.forEach((run) => run())
+  // The @ and / menus look at the finished text.
+  updateMention(editor)
+  updateSlash(editor)
+}
+editor.view.dom.addEventListener('compositionend', () => setTimeout(runAfterComposing, 30))
+
+function showContent(json, key, position) {
+  const started = performance.now()
+  flushChange(editor)
+  flushPosition()
+  closeMenu()
+  closeLinkField()
+  closeFind(editor)
+  handle.reset()
+  if (key !== currentKey) {
+    // Another page: its own document and its own undo history.
+    currentKey = key
+    const doc = editor.schema.nodeFromJSON(json)
+    editor.view.updateState(EditorState.create({ doc, plugins: editor.state.plugins }))
+    if (position) restorePosition(position)
+    else window.scrollTo(0, 0)
+  } else {
+    editor.commands.setContent(json, { emitUpdate: false })
+  }
+  // Measure until the next frame is drawn, so layout is included.
+  requestAnimationFrame(() => post({ type: 'loaded', ms: performance.now() - started }))
+}
+
 window.schemaEditor = {
   setContent(json, key, position) {
-    const started = performance.now()
-    flushChange(editor)
-    flushPosition()
-    closeMenu()
-    closeLinkField()
-    closeFind(editor)
-    handle.reset()
-    if (key !== currentKey) {
-      // Another page: its own document and its own undo history.
-      currentKey = key
-      const doc = editor.schema.nodeFromJSON(json)
-      editor.view.updateState(EditorState.create({ doc, plugins: editor.state.plugins }))
-      if (position) restorePosition(position)
-      else window.scrollTo(0, 0)
-    } else {
-      editor.commands.setContent(json, { emitUpdate: false })
-    }
-    // Measure until the next frame is drawn, so layout is included.
-    requestAnimationFrame(() => post({ type: 'loaded', ms: performance.now() - started }))
+    whenComposed('setContent', () => showContent(json, key, position))
   },
   setMarkdown(markdown) {
-    editor.commands.setContent(markdown, { emitUpdate: false, contentType: 'markdown' })
+    whenComposed('setContent', () => editor.commands.setContent(markdown, { emitUpdate: false, contentType: 'markdown' }))
   },
   getJSON() {
     return editor.getJSON()
@@ -355,15 +386,17 @@ window.schemaEditor = {
     return editor.getMarkdown()
   },
   focus(where) {
-    if (where === 'find') openFind(editor)
-    else if (where === 'keep') editor.view.focus()
-    else editor.commands.focus(where || 'end')
+    whenComposed('focus', () => {
+      if (where === 'find') openFind(editor)
+      else if (where === 'keep') editor.view.focus()
+      else editor.commands.focus(where || 'end')
+    })
   },
   setTaskContext(context) {
-    setTaskContext(editor, context)
+    whenComposed('setTaskContext', () => setTaskContext(editor, context))
   },
   linkTask(ref, taskId) {
-    linkTask(editor, ref, taskId)
+    whenComposed(`linkTask:${ref}`, () => linkTask(editor, ref, taskId))
   },
   setMentionContext(context) {
     setMentionContext(editor, context)
@@ -375,17 +408,21 @@ window.schemaEditor = {
     setSnippets(list)
   },
   setSyncedBlocks(data) {
-    document.body.dataset.tagLabel = data?.tagLabel || ''
-    setSyncedBlocks(editor, data, data ? `${currentKey}:${data.grouped !== false}` : null)
+    whenComposed('setSyncedBlocks', () => {
+      document.body.dataset.tagLabel = data?.tagLabel || ''
+      setSyncedBlocks(editor, data, data ? `${currentKey}:${data.grouped !== false}` : null)
+    })
   },
   revealPath(path) {
-    revealPath(editor, path)
+    whenComposed('revealPath', () => revealPath(editor, path))
   },
   setMode(next) {
-    mode = next === 'note' ? 'note' : 'page'
-    document.body.classList.toggle('is-note', mode === 'note')
-    handle.reset()
-    editor.view.dispatch(editor.state.tr.setMeta('addToHistory', false))
+    whenComposed('setMode', () => {
+      mode = next === 'note' ? 'note' : 'page'
+      document.body.classList.toggle('is-note', mode === 'note')
+      handle.reset()
+      editor.view.dispatch(editor.state.tr.setMeta('addToHistory', false))
+    })
   },
 }
 
