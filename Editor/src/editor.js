@@ -34,6 +34,7 @@
 //     openMention – a mention chip was clicked (#81); carries kind and id
 //     editCommand – Cut, Copy or Paste from the right-click menu (#83); carries
 //                command, which the app runs on the web view as ⌘X, ⌘C or ⌘V would
+//     openLink – ⌘-click on a link (#187); carries href, which the app opens
 //     submit   – Quick note (mode "note", #82): Return saves; carries asTask (⌘Return) and json
 //     error   – a script error, for the app's log
 
@@ -240,6 +241,15 @@ const editor = new Editor({
   editorProps: {
     attributes: { 'aria-label': 'Page', spellcheck: 'true' },
     handlePaste: (view, event) => linesPaste(editor)(view, event) || markdownPaste(editor)(view, event),
+    // ⌘-click on a link opens it (#187). Without this ProseMirror's own
+    // ⌘-click selects the whole block. A plain click still edits the text.
+    handleClick: (_view, _pos, event) => {
+      if (!(isMac ? event.metaKey : event.ctrlKey)) return false
+      const href = event.target?.closest?.('a[href]')?.getAttribute('href')
+      if (!href) return false
+      post({ type: 'openLink', href })
+      return true
+    },
     handleKeyDown: (_view, event) => {
       // An open menu takes ↑ ↓ Return Esc first.
       if (isMenuOpen() && menuKeyDown(event)) return true

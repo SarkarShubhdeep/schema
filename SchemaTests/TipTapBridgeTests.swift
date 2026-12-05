@@ -28,6 +28,15 @@ struct TipTapBridgeTests {
         bridge.positions = EditorPositionStore()
     }
 
+    /// ⌘-click opens web, mail and phone links only (#187).
+    @Test func opensOnlyWebMailAndPhoneLinks() {
+        #expect(TipTapBridge.openableLink("https://example.com/a")?.host == "example.com")
+        #expect(TipTapBridge.openableLink("mailto:me@example.com") != nil)
+        #expect(TipTapBridge.openableLink("file:///etc/hosts") == nil)
+        #expect(TipTapBridge.openableLink("javascript:alert(1)") == nil)
+        #expect(TipTapBridge.openableLink(nil) == nil)
+    }
+
     @Test func holdsTheDocumentUntilTheEditorIsReady() {
         bridge.show(#"{"type":"doc"}"#, key: "A")
         #expect(page.scripts.isEmpty)
