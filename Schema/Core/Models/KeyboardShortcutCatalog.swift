@@ -61,6 +61,7 @@ enum KeyboardShortcutCatalog {
         group("Writing", [
             ("/", "Turn a line into a heading, list or to-do"),
             ("⌘↩", "Tick the to-do on this line"),
+            ("⌥⇧↑  ⌥⇧↓", "Move the block up or down"),
             ("@", "Mention a page, task or date"),
             ("⇧⌘C", "Copy the page as Markdown"),
         ]),

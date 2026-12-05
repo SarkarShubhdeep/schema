@@ -146,3 +146,49 @@ export function blockDocument(block) {
   if (!block.list) return { type: 'doc', content: [node] }
   return { type: 'doc', content: [{ type: block.list.type.name, attrs: block.list.attrs, content: [node] }] }
 }
+
+// Moves the block under the caret up or down past its neighbour (#156),
+// with everything nested in it: ⌥⇧↑ / ⌥⇧↓. With a selection over several
+// blocks side by side, they move together. A list item stays in its list:
+// at the top or bottom of the list it goes no further.
+export function moveBlock(editor, direction) {
+  const { state } = editor
+  const { doc, selection } = state
+  const $from = doc.resolve(selection.from)
+  const $to = doc.resolve(selection.to)
+  // The level that moves: the innermost list item, else the top-level block.
+  // A node selection (from the handle) sits just before its own node.
+  let depth = 1
+  if (selection instanceof NodeSelection) {
+    depth = $from.depth + 1
+  } else {
+    for (let d = $from.depth; d > 0; d--) {
+      if (LIST_ITEMS.has($from.node(d).type.name)) { depth = d; break }
+    }
+  }
+  const parent = $from.node(depth - 1)
+  const parentStart = $from.start(depth - 1)
+  const first = $from.index(depth - 1)
+  const sameParent = $to.depth >= depth - 1 && $to.node(depth - 1) === parent
+  const last = sameParent ? Math.max(first, $to.index(depth - 1)) : first
+  const target = direction < 0 ? first - 1 : last + 1
+  if (target < 0 || target >= parent.childCount) return true
+  const start = parentStart + offsetOf(parent, first)
+  const end = parentStart + offsetOf(parent, last + 1)
+  const neighbour = parent.child(target)
+  const shift = direction < 0 ? -neighbour.nodeSize : neighbour.nodeSize
+  const tr = state.tr.delete(start, end)
+  tr.insert(start + (direction < 0 ? -neighbour.nodeSize : neighbour.nodeSize), doc.slice(start, end).content)
+  tr.setSelection(selection instanceof NodeSelection
+    ? NodeSelection.create(tr.doc, selection.from + shift)
+    : TextSelection.create(tr.doc, selection.anchor + shift, selection.head + shift))
+  editor.view.dispatch(tr.scrollIntoView())
+  return true
+}
+
+// Where a node's child starts, from the start of the node's content.
+const offsetOf = (node, index) => {
+  let offset = 0
+  for (let i = 0; i < index; i++) offset += node.child(i).nodeSize
+  return offset
+}
