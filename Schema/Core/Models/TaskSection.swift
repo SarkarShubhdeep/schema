@@ -73,14 +73,16 @@ enum TaskSection: Int, CaseIterable, Identifiable {
 
     /// Today view: one group per page, in sidebar order; in each, timed
     /// tasks by time, then the rest in their incoming order (#136).
-    static func groupByPage(_ tasks: [SchemaTask], pages: [SchemaList]) -> [TaskSectionGroup] {
-        let byList = Dictionary(grouping: tasks.sortedByDue()) { $0.list?.id }
+    /// `ordersByDue: false` (Manual, #185) keeps the incoming order.
+    static func groupByPage(_ tasks: [SchemaTask], pages: [SchemaList], ordersByDue: Bool = true) -> [TaskSectionGroup] {
+        let ordered = ordersByDue ? tasks.sortedByDue() : tasks
+        let byList = Dictionary(grouping: ordered) { $0.list?.id }
         var groups = pages.compactMap { page -> TaskSectionGroup? in
             guard let tasks = byList[page.id], !tasks.isEmpty else { return nil }
             return TaskSectionGroup(id: "page-\(page.id)", title: page.title, hint: "", tasks: tasks)
         }
         let known = Set(pages.map(\.id))
-        let other = tasks.filter { task in task.list.map { !known.contains($0.id) } ?? true }
+        let other = ordered.filter { task in task.list.map { !known.contains($0.id) } ?? true }
         if !other.isEmpty {
             groups.append(TaskSectionGroup(id: "page-other", title: "Other", hint: "", tasks: other))
         }

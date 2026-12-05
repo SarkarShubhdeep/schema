@@ -46,8 +46,9 @@ struct TaskListView<Header: View, Pinned: View>: View {
     let sections: [TaskSectionGroup]
     let completedTasks: [SchemaTask]
     let showListTags: Bool
-    /// Dated tasks are in due order (#136), so a drag can only move a task
-    /// among tasks due the same way: timed tasks keep their time's place.
+    /// Dated tasks are in due order (#136) under the Due sort,
+    /// so a drag can only move a task among tasks due the same way: timed
+    /// tasks keep their time's place. In Manual every task moves (#185).
     var ordersByDue = false
     let taskViewModel: TaskViewModel
     let isSequenceBlocked: (SchemaTask) -> Bool
