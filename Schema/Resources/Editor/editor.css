@@ -62,6 +62,13 @@ body { padding: 0 32px; }
   overflow-wrap: anywhere;
   -webkit-hyphens: auto;
   hyphens: auto;
+  /* Only long words take a hyphen, with six letters or more on each side:
+     short words such as "panel" or "after" move to the next line whole
+     (#163). WebKit reads the -webkit- limits, other engines the standard one. */
+  -webkit-hyphenate-limit-before: 6;
+  -webkit-hyphenate-limit-after: 6;
+  -webkit-hyphenate-limit-lines: 1;
+  hyphenate-limit-chars: 12 6 6;
 }
 .ProseMirror a { -webkit-hyphens: none; hyphens: none; }
 
