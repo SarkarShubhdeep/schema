@@ -32,9 +32,11 @@ enum EditorMode: String, Sendable {
 }
 
 /// Where the caret goes when Swift moves focus into the editor.
+/// `find` opens Find in page (#160) instead, for ⌘F.
 enum EditorFocusPosition: String, Sendable {
     case start
     case end
+    case find
 }
 
 /// Asks the editor to take focus. A new token asks again, even for the same position.

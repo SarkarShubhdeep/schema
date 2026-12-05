@@ -207,13 +207,18 @@ struct ScratchpadPageView: View {
         .help("Page options")
     }
 
-    /// ⇧⌘C copies the page as Markdown, even while the editor has focus.
+    /// ⇧⌘C copies the page as Markdown, even while the editor has focus;
+    /// ⌘F finds in the page (#160).
     private var hiddenShortcuts: some View {
-        Button("Copy as Markdown", action: copyMarkdown)
-            .keyboardShortcut("c", modifiers: [.command, .shift])
-            .hidden()
-            .frame(width: 0, height: 0)
-            .accessibilityHidden(true)
+        Group {
+            Button("Copy as Markdown", action: copyMarkdown)
+                .keyboardShortcut("c", modifiers: [.command, .shift])
+            Button("Find in Page") { editorFocus = EditorFocusRequest(position: .find) }
+                .keyboardShortcut("f", modifiers: .command)
+        }
+        .hidden()
+        .frame(width: 0, height: 0)
+        .accessibilityHidden(true)
     }
 
     // MARK: Markdown
