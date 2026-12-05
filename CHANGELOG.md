@@ -7,6 +7,7 @@ All notable changes to Schema are documented in this file.
 ### Added
 
 - ⌥⇧↑ / ⌥⇧↓ move the block under the caret up or down in a page, with everything nested in it (#156). Several selected blocks move together, and a list item stays in its list.
+- ↑ on the first line of a page or task, or Backspace in an empty first line, moves the caret to the end of the title (#159), as ↓ and Return already move from the title into the page.
 
 ### Fixed
 
