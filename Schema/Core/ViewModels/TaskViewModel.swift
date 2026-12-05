@@ -192,6 +192,48 @@ final class TaskViewModel {
         var newOrder = displayedTasks.filter { !movingIDs.contains($0.id) }
         newOrder.insert(contentsOf: group, at: target - removedBefore)
 
+        return apply(newOrder, replacing: displayedTasks)
+    }
+
+    /// ⌥⇧↑ / ⌥⇧↓ (#157): moves the tasks in `taskIDs` one place up
+    /// (`step` -1) or down (+1) among `displayedTasks`, together, as a drag
+    /// would. A routine chain moves whole with its head and is stepped over
+    /// whole. `sameGroup` says whether two tasks may trade places (the same
+    /// section, and the same day when it is in due order); a task never
+    /// moves past one it can't. Returns false when nothing moved.
+    @discardableResult
+    func move(taskIDs: Set<UUID>, by step: Int, in displayedTasks: [SchemaTask], sameGroup: (SchemaTask, SchemaTask) -> Bool) -> Bool {
+        var moving: [SchemaTask] = []
+        for task in displayedTasks where taskIDs.contains(task.id) && canMoveTask(task, in: displayedTasks) {
+            for member in dragGroup(for: task, in: displayedTasks) where !moving.contains(where: { $0.id == member.id }) {
+                moving.append(member)
+            }
+        }
+        guard let first = moving.first, let last = moving.last, step != 0 else { return false }
+        let movingIDs = Set(moving.map(\.id))
+        let rest = displayedTasks.filter { !movingIDs.contains($0.id) }
+        // Where the moving tasks sit among the others.
+        let at = displayedTasks.prefix { $0.id != first.id }.filter { !movingIDs.contains($0.id) }.count
+        let movable = { (task: SchemaTask) in self.canMoveTask(task, in: displayedTasks) }
+
+        var target: Int
+        if step < 0 {
+            guard at > 0, sameGroup(rest[at - 1], first) else { return false }
+            // Over a whole chain: back to its head.
+            target = at - 1
+            while target > 0, !movable(rest[target]) { target -= 1 }
+        } else {
+            guard at < rest.count, sameGroup(rest[at], last) else { return false }
+            target = at + 1
+            while target < rest.count, !movable(rest[target]) { target += 1 }
+        }
+        var newOrder = rest
+        newOrder.insert(contentsOf: moving, at: target)
+        return apply(newOrder, replacing: displayedTasks)
+    }
+
+    /// Gives `newOrder` the displayed rows' pool of manual sort slots.
+    private func apply(_ newOrder: [SchemaTask], replacing displayedTasks: [SchemaTask]) -> Bool {
         guard newOrder.map(\.id) != displayedTasks.map(\.id) else { return false }
 
         var slots = displayedTasks.map(\.manualSortIndex).sorted()

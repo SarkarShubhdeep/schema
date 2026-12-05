@@ -238,7 +238,8 @@ struct WorkspaceView: View {
                     onDuplicateSelected: duplicateSelected,
                     onSelectAllPending: selectAllPending,
                     onOpenDetail: openTaskDetail,
-                    onEditTitle: { workspace.editingTaskID = $0 }
+                    onEditTitle: { workspace.editingTaskID = $0 },
+                    onMoveSelected: { moveSelected($0, by: $1, ordersByDue: listViewModel.smartView == .today || !requiresManualSort) }
                 )
             )
             }

@@ -27,6 +27,7 @@ enum KeyboardShortcutCatalog {
             ("N", "New task"),
             ("↑  ↓", "Move through tasks"),
             ("⇧↑  ⇧↓", "Select more tasks"),
+            ("⌥⇧↑  ⌥⇧↓", "Move the selected tasks up or down"),
             ("↩", "Edit the title"),
             ("⇧↩", "Complete or reopen"),
             ("⌘↩", "Open as a page"),
