@@ -3,7 +3,9 @@
 // Bridge
 //   Swift → JS: window.schemaEditor.setContent(json, key, position), .focus(where), .getJSON(),
 //     position: where this document was left ({ scrollY, anchor, head }), or null (#164),
-//     .focus("find") opens Find in page (#160), for ⌘F; .focus("keep") keeps the selection,
+//     .focus("keep") keeps the selection,
+//     .openFind(), .find(query), .findStep(±1), .closeFind(select): Find in page,
+//     driven by the app's floating bar (#160, #191); see find.js,
 //     .setTaskContext({ pages, tasks }), .linkTask(ref, taskId) (see tasks.js),
 //     .setMentionContext({ pages, tasks }) (see mention.js),
 //     .setTypography(on): replacements as you type, from Settings (see typography.js),
@@ -36,6 +38,8 @@
 //     openMention – a mention chip was clicked (#81); carries kind and id
 //     editCommand – Cut, Copy or Paste from the right-click menu (#83); carries
 //                command, which the app runs on the web view as ⌘X, ⌘C or ⌘V would
+//     findOpen / find / findClosed – Find in page (#191): the selected words to
+//               start from; the current match and count; finding ended
 //     openLink – ⌘-click on a link (#187); carries href, which the app opens
 //     submit   – Quick note (mode "note", #82): Return saves; carries asTask (⌘Return) and json
 //     error   – a script error, for the app's log
@@ -60,7 +64,7 @@ import { SchemaTypography, setTypography } from './typography.js'
 import { Snippets, setSnippets } from './snippets.js'
 import { TabStaysInEditor, TopLevelItemsStay } from './tabkeys.js'
 import { LinkField, openLinkField, closeLinkField } from './link.js'
-import { Find, openFind, closeFind, isFindOpen, findStep, refreshFind } from './find.js'
+import { Find, openFind, closeFind, isFindOpen, findStep, refreshFind, setFindQuery } from './find.js'
 
 const post = (message) => {
   try {
@@ -306,10 +310,6 @@ const editor = new Editor({
       if (mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'a' && !event.isComposing) {
         return selectLine(editor)
       }
-      // ⌘G / ⇧⌘G: next and previous match while Find is open (#160).
-      if (mod && !event.altKey && event.key.toLowerCase() === 'g' && isFindOpen()) {
-        return findStep(editor, event.shiftKey ? -1 : 1)
-      }
       // ⌘K on selected text or in a link edits the link (#161); otherwise
       // the key goes on to the app, where it opens Search.
       if (mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'k' && !event.isComposing) {
@@ -418,10 +418,22 @@ window.schemaEditor = {
   },
   focus(where) {
     whenComposed('focus', () => {
-      if (where === 'find') openFind(editor)
-      else if (where === 'keep') editor.view.focus()
+      if (where === 'keep') editor.view.focus()
       else editor.commands.focus(where || 'end')
     })
+  },
+  // Find in page (#160, #191): the app's bar drives these.
+  openFind() {
+    openFind(editor)
+  },
+  find(query) {
+    setFindQuery(editor, query)
+  },
+  findStep(step) {
+    findStep(editor, step)
+  },
+  closeFind(select) {
+    closeFind(editor, select)
   },
   setTaskContext(context) {
     whenComposed('setTaskContext', () => setTaskContext(editor, context))

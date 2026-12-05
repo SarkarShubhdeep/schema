@@ -31,12 +31,12 @@ enum EditorMode: String, Sendable {
     case note
 }
 
-/// Where the caret goes when Swift moves focus into the editor.
-/// `find` opens Find in page (#160) instead, for ⌘F.
+/// Where the caret goes when Swift moves focus into the editor. `keep`
+/// leaves the selection as it is (after Find in page, its match).
 enum EditorFocusPosition: String, Sendable {
     case start
     case end
-    case find
+    case keep
 }
 
 /// Asks the editor to take focus. A new token asks again, even for the same position.
@@ -125,6 +125,10 @@ final class TipTapBridge {
     var onOpenMention: ((EditorMention) -> Void)?
     /// ⌘-click on a link (#187): web, mail and phone links only.
     var onOpenLink: ((URL) -> Void)?
+    /// Find in page for this editor (#191): the floating bar's state.
+    weak var find: EditorFind? {
+        didSet { find?.bridge = self }
+    }
     /// "Change the default page…" in Make task in.
     var onChangeDefaultPage: (() -> Void)?
     /// "Open in …" on a synced block (#113): the page or task it lives in,
@@ -263,6 +267,12 @@ final class TipTapBridge {
         case "openMention":
             guard let mention = EditorMention(kind: body["kind"] as? String, id: body["id"] as? String) else { return }
             onOpenMention?(mention)
+        case "findOpen":
+            find?.pageOpened(withSelection: (body["text"] as? String) ?? "")
+        case "find":
+            find?.pageReported(index: (body["index"] as? Int) ?? -1, count: (body["count"] as? Int) ?? 0)
+        case "findClosed":
+            find?.pageClosed()
         case "openLink":
             guard let url = Self.openableLink(body["href"] as? String) else { return }
             onOpenLink?(url)
@@ -297,6 +307,18 @@ final class TipTapBridge {
               let scheme = url.scheme?.lowercased(),
               ["http", "https", "mailto", "tel"].contains(scheme) else { return nil }
         return url
+    }
+
+    // MARK: Find in page (#191)
+
+    func openFind() { runFind("window.schemaEditor.openFind()") }
+    func find(_ query: String) { runFind("window.schemaEditor.find(query)", ["query": query]) }
+    func findStep(_ step: Int) { runFind("window.schemaEditor.findStep(step)", ["step": step]) }
+    func closeFind(select: Bool) { runFind("window.schemaEditor.closeFind(select)", ["select": select]) }
+
+    private func runFind(_ script: String, _ arguments: [String: Any] = [:]) {
+        guard isReady, let runner else { return }
+        runner.run(script, arguments: arguments)
     }
 
     /// The page went away (its process ended): wait for a new "ready", then send the document again.

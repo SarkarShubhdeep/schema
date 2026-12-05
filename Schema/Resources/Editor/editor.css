@@ -416,32 +416,6 @@ html.is-scrolling::-webkit-scrollbar-thumb, html.is-scrolling ::-webkit-scrollba
 .schema-link-field input::placeholder { color: var(--ink-faint); }
 .ProseMirror .schema-link-target { background: var(--hover); border-radius: 3px; }
 
-/* Find in page (#160): ⌘F. */
-.schema-find {
-  position: fixed;
-  top: 8px;
-  right: 16px;
-  width: 280px;
-  max-height: none;
-  padding: 4px 10px 4px 4px;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-}
-.schema-find input {
-  flex: 1;
-  min-width: 0;
-  padding: 6px 8px;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--ink);
-  font: 13px/18px -apple-system, system-ui, sans-serif;
-  user-select: text;
-  -webkit-user-select: text;
-}
-.schema-find input::placeholder { color: var(--ink-faint); }
-body.has-find #editor { padding-top: 52px; }
-.schema-find-count { flex: none; font-size: 12px; color: var(--ink-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Find in page (#160): the bar is the app's (#191); the page only highlights. */
 .ProseMirror .schema-find-match { background: color-mix(in srgb, var(--ink) 8%, transparent); border-radius: 3px; }
 .ProseMirror .schema-find-match.is-current { background: color-mix(in srgb, var(--ink) 22%, transparent); }

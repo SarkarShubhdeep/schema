@@ -26,6 +26,8 @@ struct TipTapEditorView: NSViewRepresentable {
     /// ↑ from the first line, or Backspace at its start (#159); with the
     /// line's text when Backspace joined it onto the title (#189).
     var onToTitle: ((_ appended: String) -> Void)?
+    /// Find in page's floating bar (#191).
+    var find: EditorFind?
     /// Make task in … and Task in … on to-dos (#80); nil where lines cannot become tasks.
     var taskContextJSON: String?
     var onMakeTask: ((_ text: String, _ pageID: UUID) -> UUID?)?
@@ -196,6 +198,7 @@ struct TipTapEditorView: NSViewRepresentable {
             bridge.onMoveTask = view.onMoveTask
             bridge.onOpenMention = view.onOpenMention
             bridge.onOpenLink = { NSWorkspace.shared.open($0) }
+            bridge.find = view.find
             bridge.onSubmit = view.onSubmit
             bridge.setMode(view.mode)
             bridge.setTypography(view.replacesAsYouType)
