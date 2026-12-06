@@ -50,13 +50,24 @@ struct HabitTests {
         #expect(try context.fetch(FetchDescriptor<HabitDay>()).isEmpty)
     }
 
-    @Test func leavesDaysBeforeTheHabitAndAfterTodayAlone() throws {
+    @Test func markingADayBeforeTheStartMovesTheStartBack() throws {
         let context = try context()
         let habit = Habit(name: "Stretch", createdAt: date(2026, 12, 4))
         context.insert(habit)
         let today = date(2026, 12, 6)
-        #expect(!HabitDays.toggle(habit, on: date(2026, 12, 3), today: today, in: context, calendar: calendar))
-        #expect(!HabitDays.toggle(habit, on: date(2026, 12, 7), today: today, in: context, calendar: calendar))
+        #expect(HabitDays.toggle(habit, on: date(2026, 12, 1), today: today, in: context, calendar: calendar))
+        #expect(HabitDays.key(habit.createdAt, calendar: calendar) == 20261201)
+        #expect(try context.fetch(FetchDescriptor<HabitDay>()).map(\.day) == [20261201])
+        let count = HabitDays.doneCount(habit, done: [20261201], today: today, calendar: calendar)
+        #expect(count.done == 1)
+        #expect(count.of == 6)
+    }
+
+    @Test func leavesDaysAfterTodayAlone() throws {
+        let context = try context()
+        let habit = Habit(name: "Stretch", createdAt: date(2026, 12, 4))
+        context.insert(habit)
+        #expect(!HabitDays.toggle(habit, on: date(2026, 12, 7), today: date(2026, 12, 6), in: context, calendar: calendar))
         #expect(try context.fetch(FetchDescriptor<HabitDay>()).isEmpty)
     }
 

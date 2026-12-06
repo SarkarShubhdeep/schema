@@ -82,10 +82,10 @@ struct HabitYearView: View {
         if let day {
             let key = HabitDays.key(day, calendar: calendar)
             let isDone = done.contains(key)
-            HabitSquare(kind: key < created ? nil : (isDone ? .done : .missed), size: Self.cell, radius: 3) {
+            HabitSquare(kind: key < created ? .beforeStart : (isDone ? .done : .missed), size: Self.cell, radius: 3) {
                 onToggle(day)
             }
-            .help(key < created ? "" : "\(day.formatted(date: .abbreviated, time: .omitted)): \(isDone ? "done" : "not done")")
+            .help("\(day.formatted(date: .abbreviated, time: .omitted)): \(isDone ? "done" : "not done")")
         } else {
             // Still to come this week.
             HabitSquare(kind: .upcoming, size: Self.cell, radius: 3)
