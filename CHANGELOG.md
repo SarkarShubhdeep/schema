@@ -4,6 +4,25 @@ All notable changes to Schema are documented in this file.
 
 ## [Unreleased]
 
+## [0.5.13] — 2026-12-06
+
+### Added
+
+- Habits, a new tool in the sidebar under Pomodoro (#193). Every habit is daily, and each day is either done or not. One card shows a row per habit with a square per day, ending with today, and how many of the last 14 days were done. Click any square to mark that day done or not, so a forgotten day can be fixed. Click a habit's name to open its year under the row: a square per day, a column per week, with the days still to come in a lighter grey. Several years can be open at once. New habit is ⌘T; right-click a habit to rename, move or delete it. Also in the View menu and in ⌘K, and it can be pinned. Your data gets a new schema version (V9) on first launch; nothing else in it changes.
+- ⌘-click opens a link in a page (#187), in your browser or mail app. A plain click still puts the caret in the link so it stays editable. Only web, mail and phone links open.
+- Backspace at the very start of a page's or task's first line joins that line onto the end of the title, with the caret where they meet (#189).
+
+### Changed
+
+- Find in page (⌘F) is a floating bar at the top right of the page instead of a bar that pushed the page down (#191). The match count sits in the field ("2 of 5"), with Previous, Next and Done beside it. The keys are the same; on a task page, Esc closes the bar instead of going back.
+- In Manual order, tasks with a date or time can be dragged and moved with ⌥⇧↑↓ like any other task (#185). Keeping dated tasks in time order is now what the Due sort does.
+
+### Fixed
+
+- Every part of a task row takes clicks (#183). The lower half of all but the last row in each card used to miss, and tapping one task while another was selected could leave nothing selected.
+- The arrow keys, Return and ⌥⇧↑↓ in a to-do list no longer stop working after leaving a page while a task or page title was being renamed (#183).
+- Heat maps that scroll (the Pomodoro year, Habits) always open showing the newest days, even when the window changes size as it opens.
+
 ## [0.5.12] — 2026-12-05
 
 ### Added
