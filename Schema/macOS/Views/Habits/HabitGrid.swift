@@ -133,10 +133,10 @@ struct HabitGrid: View {
                     HStack(spacing: Self.gap) {
                         ForEach(Array(days.enumerated()), id: \.offset) { _, day in
                             let key = HabitDays.key(day, calendar: calendar)
-                            HabitSquare(kind: key < created ? nil : (doneDays.contains(key) ? .done : .missed)) {
+                            HabitSquare(kind: key < created ? .beforeStart : (doneDays.contains(key) ? .done : .missed)) {
                                 onToggle(habit, day)
                             }
-                            .help(key < created ? "" : "\(day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())): \(doneDays.contains(key) ? "done" : "not done")")
+                            .help("\(day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())): \(doneDays.contains(key) ? "done" : "not done")")
                         }
                     }
                     .frame(height: Self.rowHeight)
@@ -227,12 +227,12 @@ private struct HabitSwatch: View {
     }
 }
 
-/// One day of one habit. Nothing shows before the habit existed; days to
-/// come can't be marked.
+/// One day of one habit. Days before the habit started are light and can
+/// still be marked (#196); days to come can't be.
 struct HabitSquare: View {
-    enum Kind { case done, missed, upcoming }
+    enum Kind { case done, missed, beforeStart, upcoming }
 
-    let kind: Kind?
+    let kind: Kind
     var size: CGFloat = 18
     var radius: CGFloat = 5
     var action: () -> Void = {}
@@ -241,12 +241,12 @@ struct HabitSquare: View {
 
     var body: some View {
         switch kind {
-        case .done, .missed:
+        case .done, .missed, .beforeStart:
             Button(action: action) {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(kind == .done ? HabitShade.done : HabitShade.missed)
+                    .fill(kind == .done ? HabitShade.done : (kind == .missed ? HabitShade.missed : HabitShade.upcoming))
                     .overlay {
-                        if isHovered && kind == .missed {
+                        if isHovered && kind != .done {
                             RoundedRectangle(cornerRadius: radius, style: .continuous).fill(SchemaTheme.ink.opacity(0.1))
                         }
                     }
@@ -261,8 +261,6 @@ struct HabitSquare: View {
                 .fill(HabitShade.upcoming)
                 .frame(width: size, height: size)
                 .accessibilityHidden(true)
-        case nil:
-            Color.clear.frame(width: size, height: size)
         }
     }
 }

@@ -63,12 +63,16 @@ enum HabitDays {
         return min(max(span, 14), 366)
     }
 
-    /// Marks the day done, or not done when it already was. Days before
-    /// the habit existed and days after today don't change.
+    /// Marks the day done, or not done when it already was. Any past day
+    /// can be marked (#196): marking one before the habit started moves its
+    /// start back to that day. Days after today don't change.
     @discardableResult
     static func toggle(_ habit: Habit, on date: Date, today: Date = .now, in context: ModelContext, calendar: Calendar = .current) -> Bool {
         let day = key(date, calendar: calendar)
-        guard day >= key(habit.createdAt, calendar: calendar), day <= key(today, calendar: calendar) else { return false }
+        guard day <= key(today, calendar: calendar) else { return false }
+        if day < key(habit.createdAt, calendar: calendar) {
+            habit.createdAt = calendar.startOfDay(for: date)
+        }
         let habitID = habit.id
         let existing = (try? context.fetch(FetchDescriptor<HabitDay>(predicate: #Predicate { $0.habitID == habitID && $0.day == day }))) ?? []
         if existing.isEmpty {
