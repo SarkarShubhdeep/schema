@@ -78,7 +78,7 @@ enum KeyboardShortcutCatalog {
             ("↑  ↓", "Pick a habit"),
             ("Space", "Mark the day done or not done"),
             ("←  →", "Move between days"),
-            ("↩", "Rename the habit"),
+            ("↩", "Show or hide the habit's year"),
             ("⌘⌫", "Delete the habit"),
         ]),
         group("Quick note", [

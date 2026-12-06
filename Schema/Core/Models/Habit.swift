@@ -88,6 +88,54 @@ enum HabitDays {
         try? context.save()
     }
 
+    /// A habit's year (#193): 53 week columns, Monday on top, ending with
+    /// this week. Days after today are nil.
+    struct Year: Equatable {
+        struct Month: Equatable {
+            let column: Int
+            let name: String
+        }
+
+        let weeks: [[Date?]]
+        let months: [Month]
+    }
+
+    static func year(endingOn today: Date, calendar: Calendar = .current) -> Year {
+        let today = calendar.startOfDay(for: today)
+        let weekdayIndex = (calendar.component(.weekday, from: today) + 5) % 7 // Monday = 0
+        guard let thisMonday = calendar.date(byAdding: .day, value: -weekdayIndex, to: today),
+              let firstMonday = calendar.date(byAdding: .day, value: -52 * 7, to: thisMonday) else {
+            return Year(weeks: [], months: [])
+        }
+        var weeks: [[Date?]] = []
+        var months: [Year.Month] = []
+        var lastMonth = -1
+        for column in 0..<53 {
+            guard let monday = calendar.date(byAdding: .day, value: column * 7, to: firstMonday) else { continue }
+            weeks.append((0..<7).map { row in
+                calendar.date(byAdding: .day, value: row, to: monday).flatMap { $0 <= today ? $0 : nil }
+            })
+            let month = calendar.component(.month, from: monday)
+            if month != lastMonth {
+                // A partial first month gets no label, so it can't run into the next.
+                if column > 0 || calendar.component(.day, from: monday) <= 7 {
+                    months.append(Year.Month(column: column, name: calendar.shortMonthSymbols[month - 1]))
+                }
+                lastMonth = month
+            }
+        }
+        return Year(weeks: weeks, months: months)
+    }
+
+    /// Done days out of the year's days the habit existed; `since` is the
+    /// day it was created when that falls inside the year.
+    static func yearCount(_ habit: Habit, done: Set<Int>, in year: Year, calendar: Calendar = .current) -> (done: Int, of: Int, since: Date?) {
+        let created = key(habit.createdAt, calendar: calendar)
+        let keys = year.weeks.joined().compactMap { $0 }.map { key($0, calendar: calendar) }.filter { $0 >= created }
+        let first = year.weeks.first?.first.flatMap { $0 }.map { key($0, calendar: calendar) } ?? 0
+        return (keys.filter(done.contains).count, keys.count, created > first ? habit.createdAt : nil)
+    }
+
     /// Done days out of the last `window` days the habit existed, today included.
     static func doneCount(_ habit: Habit, done: Set<Int>, today: Date, window: Int = 14, calendar: Calendar = .current) -> (done: Int, of: Int) {
         let created = key(habit.createdAt, calendar: calendar)

@@ -4,8 +4,8 @@
 //
 //  The Habits page (#193), under Tools: New habit (⌘T) and one card with a
 //  row per habit and a square per day. Every habit is daily; each day is
-//  done or not. ↑↓ pick a habit, ←→ a day, Space flips it, Return renames,
-//  ⌘⌫ deletes.
+//  done or not. Clicking a name opens that habit's year. ↑↓ pick a habit,
+//  ←→ a day, Space flips it, Return shows or hides the year, ⌘⌫ deletes.
 //
 
 import SwiftData
@@ -19,6 +19,7 @@ struct HabitsPageView: View {
     @State private var isAdding = false
     @State private var selectedHabitID: UUID?
     @State private var selectedDayOffset = 0
+    @State private var openHabitID: UUID?
     @State private var renaming: Habit?
     @State private var newName = ""
     @State private var deleting: Habit?
@@ -34,6 +35,7 @@ struct HabitsPageView: View {
         let today = Date.now
         let done = Dictionary(grouping: doneDays, by: \.habitID).mapValues { Set($0.map(\.day)) }
         let days = HabitDays.days(endingOn: today, count: HabitDays.shownDayCount(for: habits, today: today))
+        let year = HabitDays.year(endingOn: today)
         FloatingHeaderPage {
             headerBar
         } content: {
@@ -49,6 +51,12 @@ struct HabitsPageView: View {
                             days: days,
                             selectedHabitID: selectedHabitID,
                             selectedDayOffset: selectedDayOffset,
+                            openHabitID: openHabitID,
+                            year: year,
+                            onOpen: { habit in
+                                select(habit, dayOffset: selectedDayOffset)
+                                toggleYear(habit)
+                            },
                             onToggle: { habit, day in
                                 select(habit, dayOffset: days.count - 1 - (days.firstIndex(of: day) ?? days.count - 1))
                                 HabitDays.toggle(habit, on: day, in: modelContext)
@@ -79,6 +87,9 @@ struct HabitsPageView: View {
         .onAppear {
             isFocused = true
             if selectedHabitID == nil { selectedHabitID = habits.first?.id }
+            #if DEBUG
+            if DemoData.isEnabled, DemoData.opensHabitYear { openHabitID = habits.first?.id }
+            #endif
         }
         .background(hiddenShortcuts)
         .alert("Rename habit", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
@@ -197,7 +208,7 @@ struct HabitsPageView: View {
             HabitDays.toggle(habits[index], on: day, in: modelContext)
         case .return:
             guard let index else { return .ignored }
-            startRename(habits[index])
+            toggleYear(habits[index])
         default:
             return .ignored
         }
@@ -232,6 +243,12 @@ struct HabitsPageView: View {
         select(habit, dayOffset: 0)
     }
 
+    private func toggleYear(_ habit: Habit) {
+        withAnimation(SchemaMotion.smooth) {
+            openHabitID = openHabitID == habit.id ? nil : habit.id
+        }
+    }
+
     private func startRename(_ habit: Habit) {
         newName = habit.name
         renaming = habit
@@ -247,6 +264,7 @@ struct HabitsPageView: View {
 
     private func delete(_ habit: Habit) {
         let index = habits.firstIndex { $0.id == habit.id } ?? 0
+        if openHabitID == habit.id { openHabitID = nil }
         HabitDays.delete(habit, in: modelContext)
         let rest = habits.filter { $0.id != habit.id }
         selectedHabitID = rest.isEmpty ? nil : rest[min(index, rest.count - 1)].id

@@ -80,4 +80,35 @@ struct HabitTests {
         #expect(try context.fetch(FetchDescriptor<Habit>()).map(\.name) == ["Read"])
         #expect(try context.fetch(FetchDescriptor<HabitDay>()).map(\.habitID) == [keep.id])
     }
+
+    @Test func yearIsFiftyThreeWeeksFromMondayEndingToday() {
+        // Sunday: the last week is full.
+        let sunday = HabitDays.year(endingOn: date(2026, 12, 6), calendar: calendar)
+        #expect(sunday.weeks.count == 53)
+        #expect(sunday.weeks.allSatisfy { $0.count == 7 })
+        let keys = sunday.weeks.joined().compactMap { $0 }.map { HabitDays.key($0, calendar: calendar) }
+        #expect(keys.first == 20251201)
+        #expect(keys.last == 20261206)
+        #expect(keys.count == 371)
+        #expect(sunday.months.first?.column == 0)
+        #expect(sunday.months.dropFirst().first?.column == 5) // Monday, January 5
+        // Wednesday: Thursday to Sunday are still to come.
+        let wednesday = HabitDays.year(endingOn: date(2026, 12, 9), calendar: calendar)
+        #expect(wednesday.weeks.last?.map { $0 != nil } == [true, true, true, false, false, false, false])
+    }
+
+    @Test func countsTheYearSinceItStartedOrTheWholeYear() {
+        let year = HabitDays.year(endingOn: date(2026, 12, 6), calendar: calendar)
+        let young = Habit(name: "Stretch", createdAt: date(2026, 12, 2))
+        let count = HabitDays.yearCount(young, done: [20261202, 20261206, 20261130], in: year, calendar: calendar)
+        #expect(count.done == 2)
+        #expect(count.of == 5)
+        #expect(count.since.map { HabitDays.key($0, calendar: calendar) } == 20261202)
+
+        let old = Habit(name: "Read", createdAt: date(2024, 1, 1))
+        let all = HabitDays.yearCount(old, done: [20251201, 20261206, 20251130], in: year, calendar: calendar)
+        #expect(all.done == 2)
+        #expect(all.of == 371)
+        #expect(all.since == nil)
+    }
 }

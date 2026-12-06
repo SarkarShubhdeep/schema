@@ -73,6 +73,8 @@ enum DemoData {
     /// Opens the Habits page (#193); `-SchemaDemoNewHabit` also opens New habit.
     static let opensHabits = CommandLine.arguments.contains("-SchemaDemoHabits")
     static let opensNewHabit = CommandLine.arguments.contains("-SchemaDemoNewHabit")
+    /// With -SchemaDemoHabits, opens the first habit's year.
+    static let opensHabitYear = CommandLine.arguments.contains("-SchemaDemoHabitYear")
     /// `-SchemaDemoNewTimer` opens New timer on the Pomodoro page.
     static let opensNewTimer = CommandLine.arguments.contains("-SchemaDemoNewTimer")
 
@@ -369,7 +371,8 @@ enum DemoData {
         let today = calendar.startOfDay(for: .now)
         let habits: [(String, Int, String)] = [
             // Oldest day first, today last; 1 is done.
-            ("Read 20 pages", 40, "1101111011110110111010111101011110111101"),
+            // About nine months, so its year has something to show.
+            ("Read 20 pages", 280, olderDays(240) + "1101111011110110111010111101011110111101"),
             ("Walk 8,000 steps", 40, "0110110110011101101101110110110110100111"),
             ("No phone after 11", 30, "100110101110101101011010011010111010"),
             ("Stretch", 4, "11010"),
@@ -383,6 +386,11 @@ enum DemoData {
                 context.insert(HabitDay(habitID: habit.id, day: HabitDays.key(day, calendar: calendar)))
             }
         }
+    }
+
+    /// A steady made-up pattern, about three days in four done.
+    private static func olderDays(_ count: Int) -> String {
+        String((0..<count).map { day in (day &* 7919 &+ day &* day &* 31) % 100 < 74 ? "1" : "0" })
     }
 
     /// Three timers like the canvas (#89): one focusing, one on a break, one
