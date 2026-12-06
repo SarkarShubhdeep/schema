@@ -177,6 +177,7 @@ struct SidebarSections: View {
                     listViewModel.selectPomodoro()
                 }
                 .sidebarPinMenu("Pomodoro", destination: .tool(.pomodoro), listViewModel: listViewModel)
+                row(for: .tool(.habits))
             }
         }
     }
@@ -212,7 +213,7 @@ struct SidebarSections: View {
             .sidebarPinMenu(kind.title, destination: destination, listViewModel: listViewModel)
         case .tool(let kind):
             SidebarRow(title: kind.title, isActive: isActive, isPinned: isPinned, trailing: .none, tooltip: kind.title) {
-                Image(systemName: kind == .pomodoro ? "timer" : "gearshape")
+                Image(systemName: kind.systemImage)
             } action: {
                 listViewModel.go(to: destination)
             }

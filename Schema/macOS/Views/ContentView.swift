@@ -272,6 +272,9 @@ struct ContentView: View {
         if DemoData.isEnabled, DemoData.opensPomodoro {
             listVM.selectPomodoro(from: lists)
         }
+        if DemoData.isEnabled, DemoData.opensHabits || DemoData.opensNewHabit {
+            listVM.go(to: .tool(.habits))
+        }
         if DemoData.isEnabled, let spot = DemoData.rightClickSpot {
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
                 SchemaMenuPresenter.rightClickForDemo(atFraction: spot)

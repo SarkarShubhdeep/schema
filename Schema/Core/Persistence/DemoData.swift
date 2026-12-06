@@ -70,6 +70,9 @@ enum DemoData {
         let parts = text.split(separator: ",").compactMap { Double($0) }
         return parts.count == 2 ? CGPoint(x: parts[0], y: parts[1]) : nil
     }
+    /// Opens the Habits page (#193); `-SchemaDemoNewHabit` also opens New habit.
+    static let opensHabits = CommandLine.arguments.contains("-SchemaDemoHabits")
+    static let opensNewHabit = CommandLine.arguments.contains("-SchemaDemoNewHabit")
     /// `-SchemaDemoNewTimer` opens New timer on the Pomodoro page.
     static let opensNewTimer = CommandLine.arguments.contains("-SchemaDemoNewTimer")
 
@@ -133,6 +136,10 @@ enum DemoData {
             // Start with both side panels collapsed, for screenshots.
             defaults.set(true, forKey: "schema.preferences.isSidebarCollapsed")
             defaults.set(true, forKey: "schema.preferences.isDetailsPanelCollapsed")
+        }
+        // Habits (#193): Tools open, so its row shows.
+        if CommandLine.arguments.contains("-SchemaDemoHabits") || CommandLine.arguments.contains("-SchemaDemoNewHabit") {
+            defaults.set(["pages", "pinned", "tools", "views"], forKey: "schema.preferences.sidebarOpenSections")
         }
         // Pomodoro pinned (#120), unless asked not to.
         if !CommandLine.arguments.contains("-SchemaDemoNoPins") {
@@ -298,6 +305,7 @@ enum DemoData {
         try? PageDocumentMigration.moveBlocksIntoDocuments(in: context)
         seedTags(context, ideas: ideas, daily: daily, order: 6, index: index + 20)
         seedPomodoro(context, readingPageID: reading.id)
+        seedHabits(context)
         try? context.save()
         defaults.set(daily.id.uuidString, forKey: "schema.preferences.defaultWritableListID")
     }
@@ -352,6 +360,29 @@ enum DemoData {
         let bins = SchemaTask(title: "Take the bins out #chores", list: daily)
         bins.manualSortIndex = index
         context.insert(bins)
+    }
+
+    /// Four habits like the canvas (#193): three kept on and off for weeks,
+    /// one started a few days ago. Today two are done.
+    private static func seedHabits(_ context: ModelContext) {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        let habits: [(String, Int, String)] = [
+            // Oldest day first, today last; 1 is done.
+            ("Read 20 pages", 40, "1101111011110110111010111101011110111101"),
+            ("Walk 8,000 steps", 40, "0110110110011101101101110110110110100111"),
+            ("No phone after 11", 30, "100110101110101101011010011010111010"),
+            ("Stretch", 4, "11010"),
+        ]
+        for (index, (name, age, pattern)) in habits.enumerated() {
+            let created = calendar.date(byAdding: .day, value: -age, to: today) ?? today
+            let habit = Habit(name: name, sortIndex: Double(index + 1), createdAt: created)
+            context.insert(habit)
+            for (offset, mark) in pattern.reversed().enumerated() where mark == "1" {
+                guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { continue }
+                context.insert(HabitDay(habitID: habit.id, day: HabitDays.key(day, calendar: calendar)))
+            }
+        }
     }
 
     /// Three timers like the canvas (#89): one focusing, one on a break, one
