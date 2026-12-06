@@ -4,7 +4,8 @@
 //
 //  The Habits card (#193): a row per habit and a square per day, the
 //  Pomodoro squares in the same greys. Dark is done, empty is not. Today
-//  is the last column; older days scroll in from the left. Clicking a
+//  is the last column, its date in bold; older days scroll in from the
+//  left. The picked day has a dot in its square, never an outline. Clicking a
 //  name opens that habit's year under its row.
 //
 
@@ -113,7 +114,7 @@ struct HabitGrid: View {
     }
 
     private func squares(today: Date) -> some View {
-        let todayKey = HabitDays.key(today, calendar: calendar)
+        let pickedIndex = selectedHabitID == nil ? nil : days.count - 1 - selectedDayOffset
         return VStack(alignment: .leading, spacing: Self.rowGap) {
             HStack(spacing: Self.gap) {
                 ForEach(Array(days.enumerated()), id: \.offset) { index, day in
@@ -123,7 +124,7 @@ struct HabitGrid: View {
                         Text(day.formatted(.dateTime.day()))
                     }
                     .font(.schema(10, weight: isToday ? .bold : .medium).monospacedDigit())
-                    .foregroundStyle(isToday ? SchemaTheme.ink : SchemaTheme.inkFaint)
+                    .foregroundStyle(isToday || index == pickedIndex ? SchemaTheme.ink : SchemaTheme.inkFaint)
                     .frame(width: Self.cell, height: Self.headerHeight)
                     .fixedSize()
                     .id(index)
@@ -139,7 +140,7 @@ struct HabitGrid: View {
                         let offset = days.count - 1 - index
                         HabitSquare(
                             state: key < created ? nil : done[habit.id, default: []].contains(key),
-                            ring: isSelectedRow && offset == selectedDayOffset ? .picked : (key == todayKey ? .today : .none)
+                            isPicked: isSelectedRow && offset == selectedDayOffset
                         ) {
                             onToggle(habit, day)
                         }
@@ -152,8 +153,6 @@ struct HabitGrid: View {
                 }
             }
         }
-        // Room for the today ring.
-        .padding(.horizontal, 3)
     }
 
     private func counts(today: Date) -> some View {
@@ -250,12 +249,12 @@ private struct HabitName: View {
     }
 }
 
-/// One day of one habit: done, not done, or nothing before the habit existed.
+/// One day of one habit: done, not done, or nothing before the habit
+/// existed. The picked day has a dot in the middle: light on a done day,
+/// dark on a day not done.
 struct HabitSquare: View {
-    enum Ring { case none, today, picked }
-
     let state: Bool?
-    let ring: Ring
+    let isPicked: Bool
     var size: CGFloat = 18
     var radius: CGFloat = 5
     let action: () -> Void
@@ -271,20 +270,19 @@ struct HabitSquare: View {
                             RoundedRectangle(cornerRadius: radius, style: .continuous).fill(SchemaTheme.ink.opacity(0.12))
                         }
                     }
-                    .padding(1.5)
                     .overlay {
-                        if ring != .none {
-                            RoundedRectangle(cornerRadius: radius + 1.5, style: .continuous)
-                                .strokeBorder(ring == .picked ? SchemaTheme.ink : SchemaTheme.lineStrong, lineWidth: 1.5)
-                                .padding(-1.5)
+                        if isPicked {
+                            Circle()
+                                .fill(isDone ? SchemaTheme.surface : SchemaTheme.ink)
+                                .frame(width: size / 3, height: size / 3)
                         }
                     }
-                    .padding(-1.5)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .onHover { isHovered = $0 }
             .accessibilityLabel(isDone ? "Done" : "Not done")
+            .accessibilityAddTraits(isPicked ? .isSelected : [])
         } else {
             Color.clear.frame(width: size, height: size)
         }

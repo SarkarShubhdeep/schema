@@ -115,20 +115,37 @@ struct FadingHorizontalScroll<Content: View>: View {
 
     @State private var hidden = FadingHorizontalScrollEdges()
 
+    private static var endID: String { "FadingHorizontalScroll.end" }
+
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            content
-        }
-        .defaultScrollAnchor(startsAtTrailingEdge ? .trailing : .leading)
-        .modifier(HiddenEdgesReader(hidden: $hidden))
-        .mask {
-            HStack(spacing: 0) {
-                edge(from: .leading).frame(width: hidden.leading ? fade : 0)
-                Rectangle()
-                edge(from: .trailing).frame(width: hidden.trailing ? fade : 0)
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 0) {
+                    content
+                    Color.clear.frame(width: 0, height: 0).id(Self.endID)
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in keepAtEnd(proxy) }
             }
+            // The default anchor only sets where it starts. A window or row
+            // that changes width right after it appears would leave the
+            // newest days out of view, so stay at the trailing edge.
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in keepAtEnd(proxy) }
+            .defaultScrollAnchor(startsAtTrailingEdge ? .trailing : .leading)
+            .modifier(HiddenEdgesReader(hidden: $hidden))
+            .mask {
+                HStack(spacing: 0) {
+                    edge(from: .leading).frame(width: hidden.leading ? fade : 0)
+                    Rectangle()
+                    edge(from: .trailing).frame(width: hidden.trailing ? fade : 0)
+                }
+            }
+            .animation(SchemaMotion.fast, value: hidden)
         }
-        .animation(SchemaMotion.fast, value: hidden)
+    }
+
+    private func keepAtEnd(_ proxy: ScrollViewProxy) {
+        guard startsAtTrailingEdge else { return }
+        proxy.scrollTo(Self.endID, anchor: .trailing)
     }
 
     /// Clear at the outer edge, solid toward the middle, eased so it reads as a soft blur.

@@ -27,7 +27,6 @@ struct HabitYearView: View {
 
     var body: some View {
         let created = HabitDays.key(habit.createdAt, calendar: calendar)
-        let todayKey = year.weeks.joined().compactMap { $0 }.last.map { HabitDays.key($0, calendar: calendar) }
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 6) {
                 VStack(alignment: .leading, spacing: Self.gap) {
@@ -59,14 +58,12 @@ struct HabitYearView: View {
                             ForEach(Array(year.weeks.enumerated()), id: \.offset) { _, week in
                                 VStack(spacing: Self.gap) {
                                     ForEach(0..<7, id: \.self) { row in
-                                        square(week[row], created: created, todayKey: todayKey)
+                                        square(week[row], created: created)
                                     }
                                 }
                             }
                         }
                     }
-                    // Room for the today ring.
-                    .padding(.horizontal, 3)
                 }
             }
             Text(countLine)
@@ -82,13 +79,13 @@ struct HabitYearView: View {
     }
 
     @ViewBuilder
-    private func square(_ day: Date?, created: Int, todayKey: Int?) -> some View {
+    private func square(_ day: Date?, created: Int) -> some View {
         let key = day.map { HabitDays.key($0, calendar: calendar) }
         if let day, let key, key >= created {
             let isDone = done.contains(key)
             HabitSquare(
                 state: isDone,
-                ring: key == pickedDay ? .picked : (key == todayKey ? .today : .none),
+                isPicked: key == pickedDay,
                 size: Self.cell,
                 radius: 3
             ) {
