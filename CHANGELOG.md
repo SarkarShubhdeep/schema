@@ -4,6 +4,12 @@ All notable changes to Schema are documented in this file.
 
 ## [Unreleased]
 
+## [0.5.14] — 2026-12-06
+
+### Fixed
+
+- Habits: days from before a habit was added can be marked done (#196). They show in a light grey and take clicks like any other past day; marking one moves the habit's start back to that day, so the counts include it. Days to come still can't be marked.
+
 ## [0.5.13] — 2026-12-06
 
 ### Added
