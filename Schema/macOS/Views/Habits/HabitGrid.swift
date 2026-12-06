@@ -2,11 +2,11 @@
 //  HabitGrid.swift
 //  Schema
 //
-//  The Habits card (#193): a row per habit and a square per day, the
-//  Pomodoro squares in the same greys. Dark is done, empty is not. Today
-//  is the last column, its date in bold; older days scroll in from the
-//  left. The picked day has a dot in its square, never an outline. Clicking a
-//  name opens that habit's year under its row.
+//  The Habits card (#193): a row per habit and a square per day, in
+//  shades of ink. Dark is done, grey is missed. Today is the last column;
+//  older days scroll in from the left. Clicking a name opens that habit's
+//  year under its row; any number can be open, and opening or closing one
+//  moves everything below it in the same motion.
 //
 
 import SwiftUI
@@ -17,13 +17,12 @@ struct HabitGrid: View {
     let done: [UUID: Set<Int>]
     /// Oldest first, today last.
     let days: [Date]
-    let selectedHabitID: UUID?
-    /// Days back from today of the picked square; 0 is today.
-    let selectedDayOffset: Int
-    /// The habit whose year is open under its row.
-    let openHabitID: UUID?
     let year: HabitDays.Year
-    let onOpen: (Habit) -> Void
+    /// Habits whose year is open under their row.
+    let openIDs: Set<UUID>
+    /// Habits whose year is drawn: the open ones, and any still closing.
+    let drawnIDs: Set<UUID>
+    let onToggleYear: (Habit) -> Void
     let onToggle: (Habit, Date) -> Void
     let onRename: (Habit) -> Void
     let onMove: (Habit, Int) -> Void
@@ -34,56 +33,37 @@ struct HabitGrid: View {
     private static let rowHeight: CGFloat = 30
     private static let rowGap: CGFloat = 4
     private static let headerHeight: CGFloat = 26
+    private static let nameWidth: CGFloat = 132
 
     private let calendar = Calendar.current
+
+    /// The width of all three columns, which an open year spans.
+    @State private var width: CGFloat = 0
 
     var body: some View {
         let today = days.last ?? .now
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 16) {
                 names
-                    .frame(width: 132, alignment: .leading)
-                ScrollViewReader { proxy in
-                    FadingHorizontalScroll(fade: 28, startsAtTrailingEdge: true) {
-                        squares(today: today)
-                    }
-                    .onChange(of: selectedDayOffset) { old, offset in
-                        // A step with ← → scrolls just enough; a jump from the year centres the day.
-                        withAnimation(SchemaMotion.fast) {
-                            proxy.scrollTo(days.count - 1 - offset, anchor: abs(offset - old) > 1 ? .center : nil)
-                        }
-                    }
+                    .frame(width: Self.nameWidth, alignment: .leading)
+                    // Open years run across the other columns, above them.
+                    .zIndex(1)
+                FadingHorizontalScroll(fade: 28, startsAtTrailingEdge: true) {
+                    squares
                 }
                 counts(today: today)
             }
-            .background(alignment: .topLeading) { rowHighlights }
-            .overlayPreferenceValue(OpenYearAnchor.self) { anchor in
-                GeometryReader { proxy in
-                    if let anchor, let habit = habits.first(where: { $0.id == openHabitID }) {
-                        HabitYearView(
-                            habit: habit,
-                            done: done[habit.id, default: []],
-                            year: year,
-                            pickedDay: habit.id == selectedHabitID ? pickedDay(today: today) : nil
-                        ) { day in
-                            onToggle(habit, day)
-                        }
-                        .frame(width: proxy.size.width)
-                        .offset(y: proxy[anchor].minY)
-                        .transition(.opacity)
-                    }
-                }
-            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
 
             HStack(spacing: 12) {
-                Text("One square is one day. Click a square, or press Space on a habit, to mark it done or not.")
+                Text("One square is one day. Click a square to mark it done or not.")
                     .font(.schema(12))
                     .foregroundStyle(SchemaTheme.inkMuted)
                 Spacer(minLength: 8)
                 HStack(spacing: 4) {
                     Text("Not done")
-                    PomodoroSquare(level: 0, size: 12, radius: 3)
-                    PomodoroSquare(level: 4, size: 12, radius: 3)
+                    HabitSwatch(fill: HabitShade.missed)
+                    HabitSwatch(fill: HabitShade.done)
                     Text("Done")
                 }
                 .font(.schema(11, weight: .medium))
@@ -101,55 +81,66 @@ struct HabitGrid: View {
         VStack(alignment: .leading, spacing: Self.rowGap) {
             Color.clear.frame(height: Self.headerHeight)
             ForEach(habits) { habit in
-                HabitName(name: habit.name, isOpen: habit.id == openHabitID) { onOpen(habit) }
-                    .frame(height: Self.rowHeight)
-                    .schemaContextMenu(habit.name) { menu(for: habit) }
-                if habit.id == openHabitID {
-                    Color.clear
-                        .frame(height: HabitYearView.height)
-                        .anchorPreference(key: OpenYearAnchor.self, value: .bounds) { $0 }
+                VStack(alignment: .leading, spacing: 0) {
+                    HabitName(name: habit.name, isOpen: openIDs.contains(habit.id)) { onToggleYear(habit) }
+                        .frame(width: Self.nameWidth, height: Self.rowHeight)
+                        .schemaContextMenu(habit.name) { menu(for: habit) }
+                    yearDrawer(for: habit)
                 }
             }
         }
     }
 
-    private func squares(today: Date) -> some View {
-        let pickedIndex = selectedHabitID == nil ? nil : days.count - 1 - selectedDayOffset
-        return VStack(alignment: .leading, spacing: Self.rowGap) {
+    /// The year under a habit's row. It is always in the layout, at no
+    /// height while closed, so the rows below move with it as it opens.
+    private func yearDrawer(for habit: Habit) -> some View {
+        ZStack(alignment: .top) {
+            if drawnIDs.contains(habit.id) {
+                HabitYearView(habit: habit, done: done[habit.id, default: []], year: year) { day in
+                    onToggle(habit, day)
+                }
+                .frame(width: width)
+                .transition(.identity)
+            }
+        }
+        .frame(width: width, height: yearHeight(habit), alignment: .top)
+        .clipped()
+    }
+
+    private func yearHeight(_ habit: Habit) -> CGFloat {
+        openIDs.contains(habit.id) ? HabitYearView.height : 0
+    }
+
+    private var squares: some View {
+        VStack(alignment: .leading, spacing: Self.rowGap) {
             HStack(spacing: Self.gap) {
-                ForEach(Array(days.enumerated()), id: \.offset) { index, day in
-                    let isToday = index == days.count - 1
+                ForEach(Array(days.enumerated()), id: \.offset) { _, day in
                     VStack(spacing: 0) {
                         Text(day.formatted(.dateTime.weekday(.narrow)))
                         Text(day.formatted(.dateTime.day()))
                     }
-                    .font(.schema(10, weight: isToday ? .bold : .medium).monospacedDigit())
-                    .foregroundStyle(isToday || index == pickedIndex ? SchemaTheme.ink : SchemaTheme.inkFaint)
+                    .font(.schema(10, weight: .medium).monospacedDigit())
+                    .foregroundStyle(SchemaTheme.inkFaint)
                     .frame(width: Self.cell, height: Self.headerHeight)
                     .fixedSize()
-                    .id(index)
                 }
             }
             .accessibilityHidden(true)
             ForEach(habits) { habit in
                 let created = HabitDays.key(habit.createdAt, calendar: calendar)
-                let isSelectedRow = habit.id == selectedHabitID
-                HStack(spacing: Self.gap) {
-                    ForEach(Array(days.enumerated()), id: \.offset) { index, day in
-                        let key = HabitDays.key(day, calendar: calendar)
-                        let offset = days.count - 1 - index
-                        HabitSquare(
-                            state: key < created ? nil : done[habit.id, default: []].contains(key),
-                            isPicked: isSelectedRow && offset == selectedDayOffset
-                        ) {
-                            onToggle(habit, day)
+                let doneDays = done[habit.id, default: []]
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: Self.gap) {
+                        ForEach(Array(days.enumerated()), id: \.offset) { _, day in
+                            let key = HabitDays.key(day, calendar: calendar)
+                            HabitSquare(kind: key < created ? nil : (doneDays.contains(key) ? .done : .missed)) {
+                                onToggle(habit, day)
+                            }
+                            .help(key < created ? "" : "\(day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())): \(doneDays.contains(key) ? "done" : "not done")")
                         }
-                        .help(key < created ? "" : "\(day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())): \(done[habit.id, default: []].contains(key) ? "done" : "not done")")
                     }
-                }
-                .frame(height: Self.rowHeight)
-                if habit.id == openHabitID {
-                    Color.clear.frame(width: 1, height: HabitYearView.height)
+                    .frame(height: Self.rowHeight)
+                    Color.clear.frame(width: 1, height: yearHeight(habit))
                 }
             }
         }
@@ -160,61 +151,32 @@ struct HabitGrid: View {
             Color.clear.frame(width: 1, height: Self.headerHeight)
             ForEach(habits) { habit in
                 let count = HabitDays.doneCount(habit, done: done[habit.id, default: []], today: today, calendar: calendar)
-                Text("\(count.done) of \(count.of) \(count.of == 1 ? "day" : "days")")
-                    .font(.schema(11).monospacedDigit())
-                    .foregroundStyle(SchemaTheme.inkMuted)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .frame(height: Self.rowHeight)
-                    .help("Days done in the last two weeks")
-                if habit.id == openHabitID {
-                    Color.clear.frame(width: 1, height: HabitYearView.height)
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text("\(count.done) of \(count.of) \(count.of == 1 ? "day" : "days")")
+                        .font(.schema(11).monospacedDigit())
+                        .foregroundStyle(SchemaTheme.inkMuted)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .frame(height: Self.rowHeight)
+                        .help("Days done in the last two weeks")
+                    Color.clear.frame(width: 1, height: yearHeight(habit))
                 }
             }
         }
-    }
-
-    private var rowHighlights: some View {
-        VStack(spacing: Self.rowGap) {
-            Color.clear.frame(height: Self.headerHeight)
-            ForEach(habits) { habit in
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(habit.id == selectedHabitID ? SchemaTheme.surfaceHover.opacity(0.6) : .clear)
-                    .frame(height: Self.rowHeight)
-                if habit.id == openHabitID {
-                    Color.clear.frame(height: HabitYearView.height)
-                }
-            }
-        }
-        .padding(.horizontal, -8)
-    }
-
-    private func pickedDay(today: Date) -> Int? {
-        calendar.date(byAdding: .day, value: -selectedDayOffset, to: today).map { HabitDays.key($0, calendar: calendar) }
     }
 
     @SchemaMenuBuilder
     private func menu(for habit: Habit) -> [SchemaMenuItem] {
         let index = habits.firstIndex { $0.id == habit.id } ?? 0
-        SchemaMenuItem.action(habit.id == openHabitID ? "Hide the year" : "Show the year", shortcut: "↩") { onOpen(habit) }
         SchemaMenuItem.action("Rename") { onRename(habit) }
         SchemaMenuItem.action("Move up", isDisabled: index == 0) { onMove(habit, -1) }
         SchemaMenuItem.action("Move down", isDisabled: index == habits.count - 1) { onMove(habit, 1) }
         SchemaMenuItem.divider
-        SchemaMenuItem.action("Delete\u{2026}", shortcut: "⌘⌫", isDestructive: true) { onDelete(habit) }
+        SchemaMenuItem.action("Delete\u{2026}", isDestructive: true) { onDelete(habit) }
     }
 }
 
-/// Where the open habit's year goes.
-private struct OpenYearAnchor: PreferenceKey {
-    static let defaultValue: Anchor<CGRect>? = nil
-    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
-        value = value ?? nextValue()
-    }
-}
-
-/// A habit's name: the button that opens its year. The chevron shows on
-/// hover and stays, turned down, while the year is open.
+/// A habit's name and its chevron: the button that opens and closes its year.
 private struct HabitName: View {
     let name: String
     let isOpen: Bool
@@ -224,17 +186,16 @@ private struct HabitName: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 4) {
+            HStack(spacing: 5) {
                 Text(name)
                     .font(.schema(13, weight: .medium))
                     .foregroundStyle(SchemaTheme.ink)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.down")
                     .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(SchemaTheme.inkFaint)
-                    .rotationEffect(.degrees(isOpen ? 90 : 0))
-                    .opacity(isOpen || isHovered ? 1 : 0)
+                    .foregroundStyle(isHovered ? SchemaTheme.inkMuted : SchemaTheme.inkFaint)
+                    .rotationEffect(.degrees(isOpen ? 180 : 0))
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -242,48 +203,65 @@ private struct HabitName: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
-        .help(isOpen ? "Hide the year  ↩" : "Show the year  ↩")
+        .help(isOpen ? "Hide the year" : "Show the year")
         .accessibilityLabel(name)
         .accessibilityValue(isOpen ? "Year shown" : "Year hidden")
         .accessibilityHint("Shows or hides the year")
     }
 }
 
-/// One day of one habit: done, not done, or nothing before the habit
-/// existed. The picked day has a dot in the middle: light on a done day,
-/// dark on a day not done.
+/// The greys of a habit's days, all from ink so they hold in dark mode.
+enum HabitShade {
+    static let done = SchemaTheme.ink.opacity(0.88)
+    /// A day that went by without it.
+    static let missed = SchemaTheme.ink.opacity(0.18)
+    /// A day that hasn't come yet.
+    static let upcoming = SchemaTheme.ink.opacity(0.05)
+}
+
+private struct HabitSwatch: View {
+    let fill: Color
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 3, style: .continuous).fill(fill).frame(width: 12, height: 12)
+    }
+}
+
+/// One day of one habit. Nothing shows before the habit existed; days to
+/// come can't be marked.
 struct HabitSquare: View {
-    let state: Bool?
-    let isPicked: Bool
+    enum Kind { case done, missed, upcoming }
+
+    let kind: Kind?
     var size: CGFloat = 18
     var radius: CGFloat = 5
-    let action: () -> Void
+    var action: () -> Void = {}
 
     @State private var isHovered = false
 
     var body: some View {
-        if let isDone = state {
+        switch kind {
+        case .done, .missed:
             Button(action: action) {
-                PomodoroSquare(level: isDone ? 4 : 0, size: size, radius: radius)
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(kind == .done ? HabitShade.done : HabitShade.missed)
                     .overlay {
-                        if isHovered && !isDone {
-                            RoundedRectangle(cornerRadius: radius, style: .continuous).fill(SchemaTheme.ink.opacity(0.12))
+                        if isHovered && kind == .missed {
+                            RoundedRectangle(cornerRadius: radius, style: .continuous).fill(SchemaTheme.ink.opacity(0.1))
                         }
                     }
-                    .overlay {
-                        if isPicked {
-                            Circle()
-                                .fill(isDone ? SchemaTheme.surface : SchemaTheme.ink)
-                                .frame(width: size / 3, height: size / 3)
-                        }
-                    }
+                    .frame(width: size, height: size)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .onHover { isHovered = $0 }
-            .accessibilityLabel(isDone ? "Done" : "Not done")
-            .accessibilityAddTraits(isPicked ? .isSelected : [])
-        } else {
+            .accessibilityLabel(kind == .done ? "Done" : "Not done")
+        case .upcoming:
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(HabitShade.upcoming)
+                .frame(width: size, height: size)
+                .accessibilityHidden(true)
+        case nil:
             Color.clear.frame(width: size, height: size)
         }
     }

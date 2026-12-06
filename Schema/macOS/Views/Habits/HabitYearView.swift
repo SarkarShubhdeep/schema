@@ -3,8 +3,9 @@
 //  Schema
 //
 //  A habit's year (#193), opened by clicking its name: GitHub-style, a
-//  column per week and a square per day, like the Pomodoro year but with
-//  two shades only. Clicking a square flips that day, as in the row.
+//  column per week and a square per day, like the Pomodoro year in shades
+//  of ink: done, missed, and lighter for the days still to come. Clicking
+//  a square flips that day, as in the row.
 //
 
 import SwiftUI
@@ -13,8 +14,6 @@ struct HabitYearView: View {
     let habit: Habit
     let done: Set<Int>
     let year: HabitDays.Year
-    /// The picked day when this habit is selected.
-    let pickedDay: Int?
     let onToggle: (Date) -> Void
 
     static let cell: CGFloat = 12
@@ -80,20 +79,16 @@ struct HabitYearView: View {
 
     @ViewBuilder
     private func square(_ day: Date?, created: Int) -> some View {
-        let key = day.map { HabitDays.key($0, calendar: calendar) }
-        if let day, let key, key >= created {
+        if let day {
+            let key = HabitDays.key(day, calendar: calendar)
             let isDone = done.contains(key)
-            HabitSquare(
-                state: isDone,
-                isPicked: key == pickedDay,
-                size: Self.cell,
-                radius: 3
-            ) {
+            HabitSquare(kind: key < created ? nil : (isDone ? .done : .missed), size: Self.cell, radius: 3) {
                 onToggle(day)
             }
-            .help("\(day.formatted(date: .abbreviated, time: .omitted)): \(isDone ? "done" : "not done")")
+            .help(key < created ? "" : "\(day.formatted(date: .abbreviated, time: .omitted)): \(isDone ? "done" : "not done")")
         } else {
-            Color.clear.frame(width: Self.cell, height: Self.cell)
+            // Still to come this week.
+            HabitSquare(kind: .upcoming, size: Self.cell, radius: 3)
         }
     }
 
