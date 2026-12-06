@@ -46,12 +46,23 @@ nonisolated enum ViewKind: String, CaseIterable, Hashable, Sendable {
 /// App screens in the page layout that hold no writing.
 nonisolated enum ToolKind: String, CaseIterable, Hashable, Sendable {
     case pomodoro
+    /// The habit tracker (#193).
+    case habits
     case settings
 
     var title: String {
         switch self {
         case .pomodoro: "Pomodoro"
+        case .habits: "Habits"
         case .settings: "Settings"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .pomodoro: "timer"
+        case .habits: "square.grid.2x2"
+        case .settings: "gearshape"
         }
     }
 }

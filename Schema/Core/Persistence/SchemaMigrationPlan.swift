@@ -459,8 +459,20 @@ enum SchemaMigrationV8: VersionedSchema {
     }
 }
 
+/// V9 adds habits and the days they were done (#193). Everything else is
+/// unchanged. Uses the live models.
+enum SchemaMigrationV9: VersionedSchema {
+    static var versionIdentifier: Schema.Version {
+        Schema.Version(9, 0, 0)
+    }
+
+    static var models: [any PersistentModel.Type] {
+        [SchemaList.self, SchemaTask.self, SchemaBlock.self, PomodoroTimer.self, PomodoroSession.self, Habit.self, HabitDay.self]
+    }
+}
+
 /// The schema the app opens its store with.
-typealias SchemaCurrentVersion = SchemaMigrationV8
+typealias SchemaCurrentVersion = SchemaMigrationV9
 
 enum SchemaAppMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
@@ -473,11 +485,12 @@ enum SchemaAppMigrationPlan: SchemaMigrationPlan {
             SchemaMigrationV6.self,
             SchemaMigrationV7.self,
             SchemaMigrationV8.self,
+            SchemaMigrationV9.self,
         ]
     }
 
     static var stages: [MigrationStage] {
-        [migrateV1toV2, migrateV2toV3, migrateV3toV4, migrateV4toV5, migrateV5toV6, migrateV6toV7, migrateV7toV8]
+        [migrateV1toV2, migrateV2toV3, migrateV3toV4, migrateV4toV5, migrateV5toV6, migrateV6toV7, migrateV7toV8, migrateV8toV9]
     }
 
     /// Adds the optional `completedAt`. Tasks already done keep it empty:
@@ -511,6 +524,11 @@ enum SchemaAppMigrationPlan: SchemaMigrationPlan {
     static let migrateV7toV8 = MigrationStage.lightweight(
         fromVersion: SchemaMigrationV7.self,
         toVersion: SchemaMigrationV8.self
+    )
+
+    static let migrateV8toV9 = MigrationStage.lightweight(
+        fromVersion: SchemaMigrationV8.self,
+        toVersion: SchemaMigrationV9.self
     )
 
     static let migrateV1toV2 = MigrationStage.lightweight(

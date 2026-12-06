@@ -73,6 +73,9 @@ enum KeyboardShortcutCatalog {
             ("Space", "Start or pause"),
             ("⌘T", "New timer"),
         ]),
+        group("Habits", [
+            ("⌘T", "New habit"),
+        ]),
         group("Quick note", [
             ("⌃⌥N", "Write a note from any app"),
             ("⌘↩", "Save the note"),
