@@ -63,6 +63,7 @@ struct CommandSearch {
         CommandBarResult(group: .commands, title: "Go to Today", systemImage: "sun.max", action: .go(.view(.today))),
         CommandBarResult(group: .commands, title: "Go to Everything", keys: "/", systemImage: "tray.full", action: .go(.view(.everything))),
         CommandBarResult(group: .commands, title: "Open Pomodoro", systemImage: "timer", action: .go(.tool(.pomodoro))),
+        CommandBarResult(group: .commands, title: "Open Habits", systemImage: "square.grid.2x2", action: .go(.tool(.habits))),
         CommandBarResult(group: .commands, title: "Open Settings", keys: "⌘,", systemImage: "gearshape", action: .go(.tool(.settings))),
         CommandBarResult(group: .commands, title: "Go back", keys: "⌘[", systemImage: "chevron.left", action: .back),
         CommandBarResult(group: .commands, title: "Go forward", keys: "⌘]", systemImage: "chevron.right", action: .forward),

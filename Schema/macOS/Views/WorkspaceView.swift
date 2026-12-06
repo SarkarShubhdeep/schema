@@ -137,7 +137,7 @@ struct WorkspaceView: View {
     var body: some View {
         @Bindable var workspace = workspace
         // A scratchpad shows no tasks, so skip working out the list (#45).
-        let shown: (sections: [TaskSectionGroup], completed: [SchemaTask]) = scratchpadPage == nil && !listViewModel.showsPomodoro ? shownTasks : ([], [])
+        let shown: (sections: [TaskSectionGroup], completed: [SchemaTask]) = scratchpadPage == nil && !listViewModel.showsPomodoro && !listViewModel.showsHabits ? shownTasks : ([], [])
         let sections = shown.sections
         let incomplete = sections.flatMap(\.tasks)
         let completed = shown.completed
@@ -168,6 +168,8 @@ struct WorkspaceView: View {
                 PomodoroPageView(pages: listViewModel.pages(from: lists)) { page in
                     listViewModel.selectList(page)
                 }
+            } else if listViewModel.showsHabits {
+                HabitsPageView()
             } else if let scratchpad = scratchpadPage {
                 ScratchpadPageView(page: scratchpad, taskActions: blockTaskActions)
             } else {
@@ -365,7 +367,7 @@ struct WorkspaceView: View {
             isAddTaskExpanded: $workspace.isAddTaskExpanded,
             canUndo: taskViewModel.canUndo,
             // Off while typing: N and / are letters then, ⌘Z undoes typing.
-            allowsSingleKeyShortcuts: scratchpadPage == nil && !workspace.isTaskPageOpen && !listViewModel.showsPomodoro
+            allowsSingleKeyShortcuts: scratchpadPage == nil && !workspace.isTaskPageOpen && !listViewModel.showsPomodoro && !listViewModel.showsHabits
                 && !workspace.isAddTaskExpanded && workspace.editingTaskID == nil,
             onSelectNextList: {
                 withAnimation(SchemaMotion.smooth) {

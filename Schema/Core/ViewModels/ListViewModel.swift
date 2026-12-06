@@ -65,6 +65,8 @@ final class ListViewModel {
 
     /// The Pomodoro page (#89).
     var showsPomodoro: Bool { context == .tool(.pomodoro) }
+    /// The Habits page (#193).
+    var showsHabits: Bool { context == .tool(.habits) }
 
     /// Everything is open (the view over every task).
     var showsEverything: Bool { context == .view(.everything) }

@@ -55,6 +55,8 @@ struct PanelCommands: Commands {
             }
             Button(ToolKind.pomodoro.title) { workspace?.navigation.go(to: .tool(.pomodoro)) }
                 .disabled(workspace == nil)
+            Button(ToolKind.habits.title) { workspace?.navigation.go(to: .tool(.habits)) }
+                .disabled(workspace == nil)
         }
     }
 }
