@@ -7,8 +7,7 @@ const shortcuts: { action: string; keys: string[]; phone?: boolean }[] = [
   { action: "Complete or reopen", keys: ["⇧", "↩"], phone: true },
   { action: "Open a task as a page", keys: ["⌘", "↩"] },
   { action: "New page", keys: ["⌘N"] },
-  { action: "Back and forward", keys: ["⌘[", "⌘]"] },
-  { action: "Find in the page", keys: ["⌘F"], phone: true },
+  { action: "Back and forward", keys: ["⌘[", "⌘]"], phone: true },
   { action: "Quick note from any app", keys: ["⌃⌥N"], phone: true },
 ];
 

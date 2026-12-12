@@ -3,9 +3,9 @@ import { KeyboardIcon, LockIcon, PanelsTopLeftIcon } from "lucide-react";
 import search from "@/assets/search.jpg";
 import tags from "@/assets/tags.jpg";
 import task from "@/assets/task.jpg";
-import find from "@/assets/find.jpg";
 import pomodoro from "@/assets/pomodoro.jpg";
 import habits from "@/assets/habits.jpg";
+import { cn } from "@/lib/utils";
 import { Chip, Container, Kbd, SectionHeading } from "./bits";
 
 const promises = [
@@ -34,6 +34,8 @@ type Feature = {
   alt: string;
   /** How far down the screenshot the crop starts, as a share of its height. */
   y: number;
+  /** Spans both columns on wider screens, showing the page and the panel beside it. */
+  wide?: { y: number };
 };
 
 const features: Feature[] = [
@@ -62,14 +64,6 @@ const features: Feature[] = [
     y: 0.06,
   },
   {
-    title: "Find in page",
-    shortcut: "⌘F",
-    text: "A small bar highlights every match as you type and counts them.",
-    image: find,
-    alt: "The find bar on a scratchpad page, highlighting three matches",
-    y: 0.06,
-  },
-  {
     title: "Pomodoro",
     shortcut: "⌘T",
     text: "Focus timers with a week and a year of the time you put in.",
@@ -84,6 +78,7 @@ const features: Feature[] = [
     image: habits,
     alt: "Habits with one habit's year open under its row",
     y: 0.2,
+    wide: { y: 0.12 },
   },
 ];
 
@@ -115,7 +110,7 @@ export function Features() {
 
         <div className="mt-6 grid gap-4 md:mt-10 md:grid-cols-2 md:gap-6">
           {features.map((f) => (
-            <div key={f.title} className="overflow-hidden rounded-2xl border bg-card">
+            <div key={f.title} className={cn("overflow-hidden rounded-2xl border bg-card", f.wide && "md:col-span-2")}>
               <div className="px-[18px] pt-[18px] pb-3.5 md:px-6 md:pt-6 md:pb-5">
                 <div className="flex items-center gap-2.5">
                   <h3 className="text-base font-semibold md:text-[17px] md:leading-6">{f.title}</h3>
@@ -126,13 +121,16 @@ export function Features() {
                 </p>
               </div>
               {/* Zoomed into the page column of a full-window screenshot. */}
-              <div className="relative mx-4 mb-4 h-[190px] overflow-hidden rounded-[10px] bg-muted md:mx-5 md:mb-5 md:h-[300px] md:rounded-xl">
+              <div className={cn("relative mx-4 mb-4 h-[190px] overflow-hidden rounded-[10px] bg-muted md:mx-5 md:mb-5 md:h-[300px] md:rounded-xl", f.wide && "md:h-[400px]")}>
                 <Image
                   src={f.image}
                   alt={f.alt}
                   sizes="(min-width: 768px) 900px, 640px"
-                  className="absolute -left-[48%] w-[190%] max-w-none md:-left-[40%] md:w-[172%]"
-                  style={{ transform: `translateY(-${f.y * 100}%)` }}
+                  className={cn(
+                    "absolute -left-[48%] w-[190%] max-w-none translate-y-(--y)",
+                    f.wide ? "md:-left-[20%] md:w-[118%] md:translate-y-(--y-wide)" : "md:-left-[40%] md:w-[172%]",
+                  )}
+                  style={{ "--y": `-${f.y * 100}%`, "--y-wide": `-${(f.wide?.y ?? f.y) * 100}%` } as React.CSSProperties}
                 />
               </div>
             </div>
