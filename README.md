@@ -2,6 +2,8 @@
 
 A lightning-fast, keyboard-driven multi-list task manager for macOS.
 
+**Website:** [sarkarshubhdeep.github.io/schema](https://sarkarshubhdeep.github.io/schema)
+
 **App Store listing name:** Schema: Fast, Simple Todos  
 **In-app name:** Schema
 
