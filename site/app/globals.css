@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --font-heading: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+  --color-faint: var(--faint);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Schema's design tokens (project/ds/schema/tokens.json on the design canvas). */
+:root {
+  --background: #f4f4f2; /* canvas */
+  --foreground: #151515; /* ink */
+  --card: #ffffff; /* surface */
+  --card-foreground: #151515;
+  --popover: #ffffff;
+  --popover-foreground: #151515;
+  --primary: #151515;
+  --primary-foreground: #ffffff;
+  --secondary: #ebebe8; /* surface-sunken */
+  --secondary-foreground: #151515;
+  --muted: #ebebe8;
+  --muted-foreground: #5c5c58; /* ink-muted */
+  --faint: #8a8a85; /* ink-faint */
+  --accent: #e6e6e3; /* surface-hover */
+  --accent-foreground: #151515;
+  --brand: #f5c518; /* the one accent: one primary button per view */
+  --brand-foreground: #151515;
+  --destructive: #b42318;
+  --border: #e0e0dc; /* line */
+  --input: #e0e0dc;
+  --ring: #151515; /* focus-ring */
+  --radius: 0.75rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #111111;
+    --foreground: #f2f2ef;
+    --card: #1a1a1a;
+    --card-foreground: #f2f2ef;
+    --popover: #1a1a1a;
+    --popover-foreground: #f2f2ef;
+    --primary: #f2f2ef;
+    --primary-foreground: #151515;
+    --secondary: #252525;
+    --secondary-foreground: #f2f2ef;
+    --muted: #252525;
+    --muted-foreground: #a3a3a0;
+    --faint: #6f6f6c;
+    --accent: #252525;
+    --accent-foreground: #f2f2ef;
+    --destructive: #ff7a66;
+    --border: #2a2a2a;
+    --input: #2a2a2a;
+    --ring: #f5c518;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  html {
+    @apply font-sans scroll-smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+}
