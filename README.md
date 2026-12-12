@@ -79,3 +79,7 @@ Report bugs via GitHub Issues. Include the version from **Settings** (e.g. `0.1 
 - `fix/*` — bug fixes
 
 See [docs/V0.2_ROADMAP.md](docs/V0.2_ROADMAP.md) for the current v0.2 plan.
+
+## License
+
+Schema is released under the [MIT License](LICENSE).
