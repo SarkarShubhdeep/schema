@@ -43,6 +43,9 @@ enum SettingsSection: String, CaseIterable, Identifiable {
 
     /// GitHub settings arrive with the GitHub inbox in v0.6.
     var comingIn: String? { self == .github ? "v0.6" : nil }
+
+    /// The sections Settings lists: ones still to come stay hidden until they ship.
+    static var available: [SettingsSection] { allCases.filter { $0.comingIn == nil } }
 }
 
 /// Which setting a row is; the page draws its control.
