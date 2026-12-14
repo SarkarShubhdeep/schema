@@ -42,8 +42,8 @@ struct SettingsPage: View {
                     shortcutCard(group, showsSection: !query.isEmpty)
                 }
 
-                if results.isEmpty, shortcuts.isEmpty {
-                    Text(query.isEmpty ? "Settings for GitHub arrive with the GitHub inbox." : "No settings match “\(query)”.")
+                if results.isEmpty, shortcuts.isEmpty, !query.isEmpty {
+                    Text("No settings match “\(query)”.")
                         .font(.schemaBody)
                         .foregroundStyle(SchemaTheme.inkMuted)
                 }

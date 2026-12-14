@@ -143,11 +143,11 @@ final class ListViewModel {
             accentColorName: SchemaListColorName.grey.rawValue,
             tagLabel: "Daily todo"
         )
-        let githubWork = SchemaList(
-            title: "Github Work",
+        let work = SchemaList(
+            title: "Work",
             order: 2,
             accentColorName: SchemaListColorName.blue.rawValue,
-            tagLabel: "Github"
+            tagLabel: "Work"
         )
         let groceries = SchemaList(
             title: "Groceries",
@@ -158,7 +158,7 @@ final class ListViewModel {
 
         modelContext.insert(everything)
         modelContext.insert(dailyTodos)
-        modelContext.insert(githubWork)
+        modelContext.insert(work)
         modelContext.insert(groceries)
         save()
         defaultWritableListID = dailyTodos.id

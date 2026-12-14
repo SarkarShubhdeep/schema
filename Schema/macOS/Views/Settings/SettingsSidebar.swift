@@ -51,19 +51,18 @@ struct SettingsSidebar: View {
             searchField(query: $workspace.settingsQuery, isActive: searching)
                 .padding(.bottom, 10)
 
-            ForEach(SettingsSection.allCases) { section in
+            ForEach(SettingsSection.available) { section in
                 SidebarRow(
                     title: section.title,
                     isActive: !searching && workspace.settingsSection == section,
-                    trailing: section.comingIn.map { .text($0) } ?? .none,
-                    tooltip: section.comingIn.map { "\(section.title) arrives in \($0)" } ?? section.title
+                    trailing: .none,
+                    tooltip: section.title
                 ) {
                     Image(systemName: section.systemImage)
                 } action: {
                     workspace.settingsQuery = ""
                     workspace.settingsSection = section
                 }
-                .disabled(section.comingIn != nil)
             }
         }
         .frame(width: ShellMetrics.sidebarWidth - ShellMetrics.islandPadding * 2, alignment: .topLeading)

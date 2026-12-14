@@ -38,7 +38,7 @@ enum SchemaListColorName: String, CaseIterable, Identifiable {
             return .neutral
         case "Daily Todos":
             return .grey
-        case "Github Work":
+        case "Work", "Github Work":
             return .blue
         case "Groceries":
             return .purple
